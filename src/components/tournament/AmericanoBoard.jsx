@@ -55,7 +55,7 @@ function AmericanoMatch({ match, editable, hasDraws, onConfirm, onEdit }) {
       </div>
       {!match.played && editable && (
         <>
-          {error && <div style={{ color: 'var(--red)', fontSize: '0.7rem', padding: '2px 4px' }}>{error}</div>}
+          {error && <div className="match-error" role="alert">{error}</div>}
           <button className="gm-confirm" onClick={handleConfirm}>Подтвердить ✓</button>
         </>
       )}

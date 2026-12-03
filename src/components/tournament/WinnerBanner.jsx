@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ConfettiEffect from './ConfettiEffect.jsx';
+import ConfirmDeleteModal from '../ConfirmDeleteModal.jsx';
 import { downloadTournamentJson } from '../../utils/exportTournament.js';
 import { getTournamentWinner } from '../../utils/tournamentWinner.js';
 import { FOOTBALL_DOUBLES } from '../../utils/sportConfig.js';
@@ -18,11 +19,7 @@ export default function WinnerBanner({
   newLabel = '🔁 Новый турнир',
   reopenPrompt = 'Вернуть турнир в игру и снять пометку "завершён"? Можно будет исправить любой матч.',
 }) {
-  function handleReopen() {
-    if (confirm(reopenPrompt)) {
-      onReopen();
-    }
-  }
+  const [confirmReopen, setConfirmReopen] = useState(false);
   const participantMeta = tournament.participantMeta || tournament.playerMeta || {};
   const winner = getTournamentWinner(tournament);
   const winnerMeta = participantMeta[winner];
@@ -39,17 +36,27 @@ export default function WinnerBanner({
         {isHabibWinner ? (
           <img className="habib-trophy" src={habibTrophySrc} alt="Prince Habibu" />
         ) : (
-          <span className="trophy">{icon}</span>
+          <span className="trophy" aria-hidden="true">{icon}</span>
         )}
         <div className="winner-label">{tournament.sport === FOOTBALL_DOUBLES ? 'Лучшая пара турнира' : label}</div>
         <div className="winner-name">{winner}</div>
-        <div className="winner-sub">{subText || <>{icon} {subLabel || 'Чемпион турнира'} «{tournament.name}»</>}</div>
-        <div style={{ marginTop: 24, display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button className="btn btn-export" onClick={() => downloadTournamentJson(tournament)}>📤 Экспорт результатов</button>
-          {!readOnly && <button className="btn btn-secondary" onClick={handleReopen}>{reopenLabel}</button>}
-          {!readOnly && <button className="btn btn-reset" onClick={onNewTournament}>{newLabel}</button>}
+        <div className="winner-sub">{subText || <>{subLabel || 'Чемпион турнира'} «{tournament.name}»</>}</div>
+        <div className="winner-actions">
+          {!readOnly && <button type="button" className="btn btn-primary btn-sm" onClick={onNewTournament}>{newLabel}</button>}
+          <button type="button" className="btn btn-export" onClick={() => downloadTournamentJson(tournament)}>📤 Экспорт результатов</button>
+          {!readOnly && <button type="button" className="btn btn-secondary" onClick={() => setConfirmReopen(true)}>{reopenLabel}</button>}
         </div>
       </div>
+      {confirmReopen && (
+        <ConfirmDeleteModal
+          tone="primary"
+          title="Вернуть в работу?"
+          description={reopenPrompt}
+          confirmLabel="Вернуть"
+          onConfirm={() => { setConfirmReopen(false); onReopen(); }}
+          onClose={() => setConfirmReopen(false)}
+        />
+      )}
     </>
   );
 }

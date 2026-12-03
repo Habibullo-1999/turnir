@@ -5,6 +5,8 @@ import { getPlayerProfiles, MAX_STAMINA, savePlayerStamina, staminaMap } from '.
 import { listAll } from '../../services/tournaments.js';
 import { FOOTBALL_REAL } from '../../utils/sportConfig.js';
 import { getTeams } from '../../utils/teamMatchLog.js';
+import { getSportTheme } from '../../utils/sportTheme.js';
+import PageHead from '../PageHead.jsx';
 
 const SCORES = Array.from({ length: MAX_STAMINA }, (_, index) => index + 1);
 const byName = new Intl.Collator('ru', { numeric: true });
@@ -86,11 +88,18 @@ export default function PlayerStaminaPage() {
 
   return (
     <div className="player-stamina-page">
-      <Link className="pause-btn" to={fromMatch ? '/tournament' : `/create/${FOOTBALL_REAL}`}>
+      <Link className="back-link" to={fromMatch ? '/tournament' : `/create/${FOOTBALL_REAL}`}>
         {fromMatch ? '← К матчу' : '← Реальный футбол'}
       </Link>
+      <PageHead
+        accent={getSportTheme(FOOTBALL_REAL).accent}
+        icon="💪"
+        eyebrow="Реальный футбол"
+        title="Выносливость игроков"
+        sub="Оценки помогают собирать равные команды."
+      />
       <section className="card player-stamina" aria-labelledby="player-stamina-title">
-        <h2 id="player-stamina-title" className="card-title">Выносливость игроков</h2>
+        <h2 id="player-stamina-title" className="card-title">Оценки от 1 до {MAX_STAMINA}</h2>
         <p className="player-stamina-hint">«Равные команды» учитывают оценки от 1 до {MAX_STAMINA}. Без оценки берётся среднее среди пришедших игроков с оценкой.</p>
         {loadError ? (
           <div className="player-stamina-message">

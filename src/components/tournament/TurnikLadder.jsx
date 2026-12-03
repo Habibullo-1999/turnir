@@ -68,9 +68,12 @@ export default function TurnikLadder({ tournament, editable, onPass, onFail, onU
               </div>
               {editable && !isFinished && (
                 isFailing ? (
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <div className="ladder-actions">
                     <input
                       type="number"
+                      inputMode="numeric"
+                      aria-label={`Сколько раз подтянулся ${row.name}`}
+                      autoFocus
                       min="0"
                       className="gm-score-input"
                       placeholder="0"
@@ -78,17 +81,17 @@ export default function TurnikLadder({ tournament, editable, onPass, onFail, onU
                       onChange={e => setRepsInput(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') confirmFailing(row.name); }}
                     />
-                    <button className="pause-btn" onClick={() => confirmFailing(row.name)}>Подтвердить ✓</button>
-                    <button className="pause-btn" onClick={cancelFailing}>← Отмена</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => confirmFailing(row.name)}>Подтвердить ✓</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={cancelFailing}>Отмена</button>
                   </div>
                 ) : isPassed ? (
-                  <button className="pause-btn" onClick={() => onUndo(row.name)}>↩ Отменить</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onUndo(row.name)}>↩ Отменить</button>
                 ) : (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="pause-btn" onClick={() => onPass(row.name)}>✅ Выполнил</button>
+                  <div className="ladder-actions">
+                    <button type="button" className="btn btn-pass btn-sm" onClick={() => onPass(row.name)}>✅ Выполнил</button>
                     <button
-                      className="pause-btn"
-                      style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: 'var(--red)' }}
+                      type="button"
+                      className="btn btn-ghost-danger btn-sm"
                       onClick={() => startFailing(row.name)}
                     >
                       ❌ Не выполнил
@@ -97,7 +100,7 @@ export default function TurnikLadder({ tournament, editable, onPass, onFail, onU
                 )
               )}
               {isFailing && repsError && (
-                <div style={{ color: 'var(--red)', fontSize: '0.7rem', marginTop: 4 }}>{repsError}</div>
+                <div className="match-error" role="alert">{repsError}</div>
               )}
             </div>
           );
@@ -106,7 +109,7 @@ export default function TurnikLadder({ tournament, editable, onPass, onFail, onU
 
       {eliminatedRows.length > 0 && (
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: 6 }}>Выбывшие:</div>
+          <div className="section-label">Выбывшие</div>
           <div className="table-scroll">
           <table className="standings-table">
             <thead>

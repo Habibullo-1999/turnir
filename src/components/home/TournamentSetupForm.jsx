@@ -30,24 +30,27 @@ function appendClubSlots(slots, count) {
   }))];
 }
 
-function PlayerSuggestions({ title, players, onAdd }) {
+function PlayerSuggestions({ title, players, added, onAdd }) {
   if (players.length === 0) return null;
 
   return (
-    <div style={{ marginTop: 10 }}>
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: 6 }}>{title}</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {players.map(({ name, meta }) => (
-          <button
-            key={name}
-            type="button"
-            className="tag"
-            style={{ cursor: 'pointer', fontFamily: 'inherit' }}
-            onClick={() => onAdd(name, meta)}
-          >
-            {name}
-          </button>
-        ))}
+    <div className="suggestions">
+      <div className="suggestions-title">{title}</div>
+      <div className="suggestions-list">
+        {players.map(({ name, meta }) => {
+          const isAdded = added.has(name);
+          return (
+            <button
+              key={name}
+              type="button"
+              className={'tag' + (isAdded ? ' added' : '')}
+              aria-pressed={isAdded}
+              onClick={() => onAdd(name, meta)}
+            >
+              {isAdded ? '✓ ' : '+ '}{name}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -76,10 +79,12 @@ export default function TournamentSetupForm({ sport, onCreated }) {
     return () => { cancelled = true; };
   }, []);
 
+  const minRows = cfg.minParticipants
+    || (cfg.engine === 'team-match-log' ? MIN_TEAM_LOG_PLAYERS : cfg.engine === 'americano' ? 3 : 2);
+
   // Сразу открываем необходимое для выбранного режима количество полей.
   useEffect(() => {
-    const initialRows = cfg.minParticipants || (cfg.engine === 'team-match-log' ? MIN_TEAM_LOG_PLAYERS : 2);
-    setRows(Array.from({ length: initialRows }, () => newRow()));
+    setRows(Array.from({ length: minRows }, () => newRow()));
     setClubSlots([]);
     setClubPool(null);
     setFormat(supportsDoublesLeague ? 'americano' : 'playoff');
@@ -122,9 +127,15 @@ export default function TournamentSetupForm({ sport, onCreated }) {
     setRows(prev => prev.filter(r => r.id !== id));
   }
 
+  // Повторное нажатие на подсказку убирает игрока из списка.
   function addKnownPlayer(playerName, club) {
     setRows(prev => {
-      if (prev.some(row => row.name.trim() === playerName)) return prev;
+      if (prev.some(row => row.name.trim() === playerName)) {
+        const next = prev.map(row => row.name.trim() === playerName ? { ...row, name: '', club: null } : row);
+        const filled = next.filter(row => row.name.trim());
+        const empty = next.filter(row => !row.name.trim());
+        return [...filled, ...empty.slice(0, Math.max(1, minRows - filled.length))];
+      }
       const emptyRowIndex = prev.findIndex(row => !row.name.trim());
       if (emptyRowIndex < 0) return [...prev, newRow(playerName, club)];
       return prev.map((row, index) => index === emptyRowIndex ? { ...row, name: playerName, club } : row);
@@ -171,18 +182,45 @@ export default function TournamentSetupForm({ sport, onCreated }) {
     }
   }
 
-  return (
-    <div className="card" id="setup-card">
-      <div className="card-title">{cfg.engine === 'team-match-log' ? 'Новый матч' : 'Настройка турнира'}</div>
-      <input
-        type="text"
-        id="tournament-name"
-        placeholder={cfg.engine === 'team-match-log' ? 'Название матча (напр. Среда, поле у школы)' : 'Название турнира (напр. Летний кубок 2026)'}
-        value={name}
-        onChange={e => setName(e.target.value)}
-      />
 
-      <div style={{ marginTop: 14 }}>
+  const isMatch = cfg.engine === 'team-match-log';
+  const addedNames = new Set(participantRows.map(row => row.name.trim()));
+  const duplicates = participantRows
+    .map(row => row.name.trim())
+    .filter((n, i, all) => all.indexOf(n) !== i);
+  const missing = Math.max(0, minRows - playerCount);
+  const hasFormat = cfg.engine === 'bracket-group' || supportsDoublesLeague;
+  let step = 0;
+  const stepNo = () => { step += 1; return step; };
+
+  let rulesHint = null;
+  if (cfg.engine === 'bracket-group') rulesHint = 'Если участников не хватает до полной сетки, лучший проигравший займёт место BYE.';
+  if (cfg.engine === 'americano') rulesHint = `Пары формируются случайно и меняются каждый раунд.${cfg.allowUnevenTeams === false ? ' Лишние игроки отдыхают: каждый матч строго 2×2.' : ''}`;
+  if (isMatch) rulesHint = 'Команды подбираются по прошлым матчам и выносливости; по возможности в каждой меняются минимум два игрока. При нечётном числе в одной команде будет на одного больше.';
+
+  return (
+    <form className="card setup-form" id="setup-card" onSubmit={e => { e.preventDefault(); handleCreate(); }}>
+      <div className="setup-step">
+        <div className="setup-step-head"><span className="setup-step-no">{stepNo()}</span>Название</div>
+        <input
+          type="text"
+          id="tournament-name"
+          className="setup-name"
+          aria-label={isMatch ? 'Название матча' : 'Название турнира'}
+          placeholder={isMatch ? 'Например, «Среда, поле у школы»' : 'Например, «Летний кубок 2026»'}
+          value={name}
+          onChange={e => setName(e.target.value)}
+        />
+        <div className="field-hint">Можно оставить пустым — название подставится автоматически.</div>
+      </div>
+
+      <div className="setup-step">
+        <div className="setup-step-head">
+          <span className="setup-step-no">{stepNo()}</span>Участники
+          <span className={'player-count' + (missing ? ' warn' : '')} aria-live="polite">
+            {playerCount} {cfg.unitNoun}{missing ? ` · нужно ещё ${missing}` : ' ✓'}
+          </span>
+        </div>
         <div id="participants-rows">
           {rows.map(r => (
             <ParticipantRow
@@ -190,23 +228,34 @@ export default function TournamentSetupForm({ sport, onCreated }) {
               name={r.name}
               club={r.club}
               showClub={cfg.hasClub}
+              duplicate={Boolean(r.name.trim()) && duplicates.includes(r.name.trim())}
               onNameChange={val => updateRow(r.id, { name: val })}
               onClubChange={club => updateRow(r.id, { club })}
               onRemove={() => removeRow(r.id)}
             />
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => addRow()}
-          style={{ marginTop: 8, background: 'rgba(34,197,94,0.08)', color: 'var(--green)', border: '1px dashed rgba(34,197,94,0.3)', width: '100%', padding: 10, fontSize: '0.85rem', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit' }}
-        >
-          + Добавить участника
-        </button>
-        {sport === FOOTBALL_DOUBLES && <DoublesClubPicker clubs={clubPool} onChange={setClubPool} playerCount={playerCount} allowNone />}
-        {cfg.hasClub && (
+        <button type="button" className="add-row-btn" onClick={() => addRow()}>+ Добавить участника</button>
+        {duplicates.length > 0 && (
+          <div className="field-hint field-warn">Имя «{duplicates[0]}» встречается несколько раз — статистика игроков может перепутаться.</div>
+        )}
+        <PlayerSuggestions title="Игроки последнего матча" players={lastMatchPlayers} added={addedNames} onAdd={addKnownPlayer} />
+        <PlayerSuggestions title="Знакомые игроки — нажмите, чтобы добавить" players={otherKnownPlayers} added={addedNames} onAdd={addKnownPlayer} />
+        {rulesHint && <div className="field-hint setup-rules">ⓘ {rulesHint}</div>}
+      </div>
+
+      {sport === FOOTBALL_DOUBLES && (
+        <div className="setup-step">
+          <div className="setup-step-head"><span className="setup-step-no">{stepNo()}</span>Клубы</div>
+          <DoublesClubPicker clubs={clubPool} onChange={setClubPool} playerCount={playerCount} allowNone />
+        </div>
+      )}
+
+      {cfg.hasClub && (
+        <div className="setup-step">
+          <div className="setup-step-head"><span className="setup-step-no">{stepNo()}</span>Клубы</div>
           <div className="random-clubs-panel">
-            <div className="random-clubs-heading">Выберите клубы для распределения</div>
+            <div className="random-clubs-heading">Выберите клубы — и раздайте их случайно 🎲</div>
             {clubSlots.length > 0 && (
               <div className="random-club-fields">
                 {clubSlots.map(({ id, club }, index) => (
@@ -233,51 +282,35 @@ export default function TournamentSetupForm({ sport, onCreated }) {
               </div>
             )}
             <div className="random-clubs-controls">
-              <button type="button" className="btn btn-secondary" onClick={() => setClubSlots(prev => appendClubSlots(prev, 1))}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setClubSlots(prev => appendClubSlots(prev, 1))}>
                 + Добавить клуб
               </button>
-              <button type="button" className="btn btn-secondary" onClick={distributeRandomClubs} disabled={!canDrawClubs}>
+              <button type="button" className="btn btn-accent btn-sm" onClick={distributeRandomClubs} disabled={!canDrawClubs}>
                 🎲 Распределить
               </button>
             </div>
-            <div className="field-hint">Выберите не меньше клубов, чем участников. Каждый получит по одному клубу, остальные останутся в списке.</div>
+            <div className="field-hint">Клубов нужно не меньше, чем участников. Каждый получит по одному, остальные останутся в списке.</div>
           </div>
-        )}
-        <div className="field-hint" style={{ marginTop: 6 }}>
-          {cfg.engine === 'bracket-group' && `Минимум 2 ${cfg.unitNoun}. Лучший проигравший займёт место BYE.`}
-          {cfg.engine === 'turnik-ladder' && `Минимум 2 ${cfg.unitNoun}.`}
-          {cfg.engine === 'americano' && `Минимум ${cfg.minParticipants || 3} участника. Пары формируются случайно и меняются каждый раунд.${cfg.allowUnevenTeams === false ? ' Лишние игроки отдыхают: каждый матч строго 2×2.' : ''}`}
-          {supportsDoublesLeague && format === 'league' && ' Во втором круге те же пары играют ответные матчи, поменявшись дома и в гостях. Зачёт парный: победа — 3 очка, ничья — 1.'}
-          {cfg.engine === 'team-match-log' && `Минимум ${MIN_TEAM_LOG_PLAYERS} игроков. Команды подбираются по результатам прошлых матчей и выносливости. По возможности в каждой команде меняются минимум два игрока по сравнению с последним составом. При нечётном числе игроков в одной команде будет на одного больше.`}
-        </div>
-      </div>
-
-      {playerCount > 0 && (
-        <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <span className="tag">{playerCount} {cfg.unitNoun}</span>
         </div>
       )}
 
-      <PlayerSuggestions title="Игроки последнего матча" players={lastMatchPlayers} onAdd={addKnownPlayer} />
-      <PlayerSuggestions title="Известные игроки (нажми чтобы добавить)" players={otherKnownPlayers} onAdd={addKnownPlayer} />
-
-      {(cfg.engine === 'bracket-group' || supportsDoublesLeague) && (
-        <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--green)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ display: 'block', width: 3, height: 14, background: 'var(--green)', borderRadius: 2 }} />
-            Формат турнира
-          </div>
+      {hasFormat && (
+        <div className="setup-step">
+          <div className="setup-step-head"><span className="setup-step-no">{stepNo()}</span>Формат</div>
           <FormatPicker value={format} onChange={setFormat} options={supportsDoublesLeague ? DOUBLES_FORMATS : undefined} />
+          {supportsDoublesLeague && format === 'league' && (
+            <div className="field-hint">Во втором круге те же пары играют ответные матчи, поменявшись дома и в гостях. Победа — 3 очка, ничья — 1.</div>
+          )}
         </div>
       )}
 
-      {error && <div style={{ marginTop: 12, color: 'var(--red)', fontSize: '0.85rem' }}>⚠️ {error}</div>}
+      {error && <div className="form-error" role="alert">⚠️ {error}</div>}
 
-      <div className="btn-row">
-        <button className="btn btn-primary" onClick={handleCreate} disabled={creating}>
-          {creating ? 'Создаём…' : cfg.engine === 'team-match-log' ? '⚡ Создать матч' : '⚡ Создать турнир'}
+      <div className="setup-submit">
+        <button type="submit" className="btn btn-primary" disabled={creating || missing > 0}>
+          {creating ? 'Создаём…' : missing ? `Добавьте ещё ${missing}` : isMatch ? '⚡ Создать матч' : '⚡ Создать турнир'}
         </button>
       </div>
-    </div>
+    </form>
   );
 }
