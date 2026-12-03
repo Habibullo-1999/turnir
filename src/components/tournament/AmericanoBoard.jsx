@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
+import MatchCard from './MatchCard.jsx';
+import TourTabs from './TourTabs.jsx';
+import { LeagueTable } from './StandingsTable.jsx';
 import { calcAmericanoStandings, calcFootballDoublesStandings, orderedAmericanoRounds } from '../../utils/americano.js';
 import { FOOTBALL_DOUBLES, getSportConfig } from '../../utils/sportConfig.js';
 
@@ -6,61 +9,15 @@ function pairName(pair) {
   return pair.join(' / ');
 }
 
-function PairLabel({ pair, club }) {
-  return <span className="gm-team-name doubles-pair-label">
-    <span>{pairName(pair)}</span>
-    {club?.club && <span className="doubles-club">
-      {club.icon ? <img src={`${import.meta.env.BASE_URL}${club.icon}`} alt="" className="club-badge-icon" /> : club.flag}
-      {club.club}
-    </span>}
-  </span>;
-}
-
-function AmericanoMatch({ match, editable, hasDraws, onConfirm, onEdit }) {
-  const [s1, setS1] = useState('');
-  const [s2, setS2] = useState('');
-  const [error, setError] = useState(null);
-
-  function handleConfirm() {
-    const p1 = Number(s1 || '0');
-    const p2 = Number(s2 || '0');
-    if (![p1, p2].every(score => Number.isInteger(score) && score >= 0 && score <= 99)) { setError('Введите целый счёт от 0 до 99.'); return; }
-    if (!hasDraws && p1 === p2) { setError('Ничья невозможна — введите разные значения.'); return; }
-    setError(null);
-    try { onConfirm(p1, p2); } catch (error) { setError(error.message); }
-  }
-
-  const w1 = match.played && match.score1 > match.score2;
-  const w2 = match.played && match.score2 > match.score1;
-
-  return (
-    <div className={'group-match' + (match.played ? ' played' : ' active')}>
-      <div className="gm-row">
-        <div className={'gm-team' + (w1 ? ' gm-winner' : '')}><PairLabel pair={match.pairA} club={match.clubA} /></div>
-        {match.played ? (
-          <div className="gm-result">{match.score1} : {match.score2}</div>
-        ) : editable ? (
-          <div className="gm-score">
-            <input type="number" min="0" max="99" className="gm-score-input" placeholder="0" value={s1} onChange={e => setS1(e.target.value)} />
-            <span className="gm-sep">:</span>
-            <input type="number" min="0" max="99" className="gm-score-input" placeholder="0" value={s2} onChange={e => setS2(e.target.value)} />
-          </div>
-        ) : (
-          <div className="gm-result">— : —</div>
-        )}
-        <div className={'gm-team right' + (w2 ? ' gm-winner' : '')}><PairLabel pair={match.pairB} club={match.clubB} /></div>
-        {match.played && editable && (
-          <button className="gm-edit" title="Редактировать счёт" onClick={onEdit}>✏️</button>
-        )}
-      </div>
-      {!match.played && editable && (
-        <>
-          {error && <div className="match-error" role="alert">{error}</div>}
-          <button className="gm-confirm" onClick={handleConfirm}>Подтвердить ✓</button>
-        </>
-      )}
-    </div>
-  );
+// Матч 2×2 в виде обычной карточки: пара — одна «команда», клуб пары — эмблема.
+function toCardProps(match) {
+  const t1 = pairName(match.pairA);
+  const t2 = pairName(match.pairB);
+  return {
+    match: { t1, t2, score1: match.score1, score2: match.score2, played: match.played },
+    playerMeta: { [t1]: match.clubA, [t2]: match.clubB },
+    showClubs: Boolean(match.clubA?.club || match.clubB?.club),
+  };
 }
 
 // Режим 2×2 «Американо»: партнёры меняются каждый раунд (сгенерировано
@@ -72,62 +29,55 @@ export default function AmericanoBoard({ tournament, editable, onConfirm = () =>
   const isLeague = tournament.format === 'league' && cfg.doubleRoundRobinLeague;
   const rounds = orderedAmericanoRounds(tournament);
   const roundsPerLeg = rounds.length / 2;
+  const roundLabel = rIdx => (isLeague
+    ? `Круг ${rIdx < roundsPerLeg ? 1 : 2} · Тур ${rIdx % roundsPerLeg + 1}`
+    : `Раунд ${rIdx + 1}`);
+  const card = (round, mIdx) => {
+    const roundIdx = tournament.rounds.indexOf(round);
+    return (
+      <MatchCard
+        key={mIdx}
+        variant="group"
+        {...toCardProps(round.matches[mIdx])}
+        sport={tournament.sport}
+        editable={editable}
+        onConfirm={(s1, s2) => onConfirm(roundIdx, mIdx, s1, s2)}
+        onEdit={() => onEdit(roundIdx, mIdx)}
+      />
+    );
+  };
+  const tourList = rounds.map((round, rIdx) => ({
+    key: tournament.rounds.indexOf(round),
+    label: roundLabel(rIdx),
+    note: round.byes?.length ? `😴 Отдыхают: ${round.byes.join(', ')}` : null,
+    matches: round.matches.map((match, mIdx) => ({ key: mIdx, played: Boolean(match.played), render: () => card(round, mIdx) })),
+  }));
+  // Клуб пары для эмблемы в таблице.
+  const pairKey = pair => pair.slice().sort((a, b) => a.localeCompare(b, 'ru')).join(' & ');
+  const pairClubs = {};
+  rounds.forEach(r => r.matches.forEach(m => {
+    if (m.clubA?.club) pairClubs[pairKey(m.pairA)] = m.clubA;
+    if (m.clubB?.club) pairClubs[pairKey(m.pairB)] = m.clubB;
+  }));
+  const hasPairClubs = Object.keys(pairClubs).length > 0;
+  const totalMatches = rounds.reduce((n, r) => n + r.matches.length, 0);
 
   return (
-    <div className="card">
-      <div className="table-scroll">
-      <table className="standings-table">
-        <thead>
-          <tr>
-            <th style={{ width: '40%' }}>{isFootballDoubles ? 'Пара' : 'Игрок'}</th>
-            <th title="Матчи">М</th><th title="Победы">В</th>{cfg.hasDraws && <th title="Ничьи">Н</th>}<th title="Поражения">П</th>
-            <th>{cfg.diffLabel}</th><th title="Разница">±</th>
-            <th title="Очки турнира" style={{ color: 'var(--green)' }}>Т</th>
-          </tr>
-        </thead>
-        <tbody>
-          {standings.map((row, i) => (
-            <tr key={row.name}>
-              <td><span className="pos">{i + 1}.</span>{row.name}</td>
-              <td>{row.played}</td><td>{row.w}</td>{cfg.hasDraws && <td>{row.d}</td>}<td>{row.l}</td>
-              <td>{row.pf}:{row.pa}</td>
-              <td style={{ color: row.diff > 0 ? 'var(--green)' : row.diff < 0 ? 'var(--red)' : 'var(--text-muted)' }}>{row.diff > 0 ? '+' : ''}{row.diff}</td>
-              <td style={{ fontWeight: 700, color: 'var(--green)' }}>{row.pts}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+    <div className="league-stage">
+      <LeagueTable
+        rows={standings}
+        sport={tournament.sport}
+        nameLabel={isFootballDoubles ? 'Пара' : 'Игрок'}
+        title={isFootballDoubles ? 'Таблица пар' : 'Таблица'}
+        subtitle={`${standings.length} ${isFootballDoubles ? 'пар' : 'игроков'} · ${totalMatches} матчей`}
+        showClubs={hasPairClubs}
+        metaFor={name => pairClubs[name]}
+      />
       {isFootballDoubles && <div className="field-hint">Парный зачёт: победа — 3 очка, ничья — 1. Лучшая пара определяется по очкам, разнице голов и забитым голам. При полном равенстве первое место делится.</div>}
       {isLeague && <div className="field-hint">В каждом матче слева — хозяева, справа — гости. Ответные встречи проходят отдельным вторым кругом.</div>}
       {isLeague && isFootballDoubles && <div className="field-hint">Каждая пара играет со всеми парами без общих игроков. Все участники получают одинаковое число матчей.</div>}
 
-      <div className={tournament.sport === FOOTBALL_DOUBLES ? 'doubles-rounds-grid' : undefined}>
-      {rounds.map((round, rIdx) => (
-        <div className="group-block" key={tournament.rounds.indexOf(round)}>
-          <div className="group-name">
-            {isLeague
-              ? `Круг ${rIdx < roundsPerLeg ? 1 : 2} · Тур ${rIdx % roundsPerLeg + 1}${rIdx >= roundsPerLeg ? ' · Ответные встречи' : ''}`
-              : `Раунд ${rIdx + 1}`}
-          </div>
-          <div className="group-tour-matches">
-            {round.matches.map((match, mIdx) => (
-              <AmericanoMatch
-                key={mIdx}
-                match={match}
-                editable={editable}
-                hasDraws={cfg.hasDraws}
-                onConfirm={(s1, s2) => onConfirm(tournament.rounds.indexOf(round), mIdx, s1, s2)}
-                onEdit={() => onEdit(tournament.rounds.indexOf(round), mIdx)}
-              />
-            ))}
-          </div>
-          {round.byes && round.byes.length > 0 && (
-            <div className="field-hint" style={{ marginTop: 8 }}>😴 Отдыхают: {round.byes.join(', ')}</div>
-          )}
-        </div>
-      ))}
-      </div>
+      <TourTabs tours={tourList} />
     </div>
   );
 }

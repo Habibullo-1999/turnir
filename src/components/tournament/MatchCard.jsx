@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getSportConfig } from '../../utils/sportConfig.js';
+import { nameHue, sideColor } from '../../utils/clubColors.js';
 
 function parseScoreInput(raw) {
   if (raw === '' || raw === undefined) return NaN;
@@ -18,11 +19,14 @@ export default function MatchCard({
   onConfirm,
   onNeedPenalty,
   onEdit,
+  allowEntry = true, // false — несыгранный матч показывается без полей ввода
+  showClubs, // переопределяет cfg.hasClub (например, клубы пар в 2×2)
 }) {
   const [s1, setS1] = useState('');
   const [s2, setS2] = useState('');
   const [error, setError] = useState(null);
   const cfg = getSportConfig(sport);
+  const clubsVisible = showClubs ?? cfg.hasClub;
 
   const isBracket = variant === 'bracket';
   const isDone = isBracket ? Boolean(match.winner) : Boolean(match.played);
@@ -34,11 +38,26 @@ export default function MatchCard({
     if (!isDone) { setS1(''); setS2(''); setError(null); }
   }, [isDone]);
 
+  // Счёт только что подтвердили — короткий «щелчок» табло. При загрузке
+  // страницы уже сыгранные матчи не анимируются.
+  const wasDone = useRef(isDone);
+  const [justDone, setJustDone] = useState(false);
+  useEffect(() => {
+    if (isDone && !wasDone.current) {
+      setJustDone(true);
+      const id = setTimeout(() => setJustDone(false), 600);
+      wasDone.current = isDone;
+      return () => clearTimeout(id);
+    }
+    wasDone.current = isDone;
+    return undefined;
+  }, [isDone]);
+
   function handleConfirm() {
     const p1 = parseScoreInput(s1);
     const p2 = parseScoreInput(s2);
     if (s1 === '' || s2 === '') { setError('Введите счёт обоих участников.'); return; }
-    if (Number.isNaN(p1) || Number.isNaN(p2)) { setError('Введите корректный счёт.'); return; }
+    if (![p1, p2].every(n => Number.isInteger(n) && n >= 0 && n <= 99)) { setError('Введите целый счёт от 0 до 99.'); return; }
     if (p1 === p2) {
       if (isBracket && cfg.hasPenalty) {
         setError(null);
@@ -51,7 +70,7 @@ export default function MatchCard({
       }
     }
     setError(null);
-    onConfirm(p1, p2);
+    try { onConfirm(p1, p2); } catch (err) { setError(err.message); }
   }
 
   function onEnter(e) {
@@ -61,7 +80,8 @@ export default function MatchCard({
   if (isBracket) {
     const bothFilled = s1 !== '' && s2 !== '';
     return (
-      <div className={'bracket-card' + (isDone ? ' done' : '') + (isActive && editable ? ' open' : '') + (isByeMatch ? ' bye' : '')}>
+      <div className={'bracket-card' + (isDone ? ' done' : '') + (justDone ? ' just-done' : '') + (isActive && editable ? ' open' : '') + (isByeMatch ? ' bye' : '')}>
+        {isActive && <div className="bc-status"><span className="mc-status-dot" aria-hidden="true" />Предстоит</div>}
         {[1, 2].map(teamNum => {
           const name = teamNum === 1 ? match.t1 : match.t2;
           const score = teamNum === 1 ? match.score1 : match.score2;
@@ -111,7 +131,7 @@ export default function MatchCard({
           <>
             {error && <div className="match-error" role="alert">{error}</div>}
             <button type="button" className={'bc-confirm' + (bothFilled ? ' ready' : '')} onClick={handleConfirm}>
-              {bothFilled ? `Подтвердить ${s1} : ${s2} ✓` : 'Введите счёт'}
+              <ConfirmLabel ready={bothFilled} s1={s1} s2={s2} />
             </button>
           </>
         )}
@@ -122,71 +142,72 @@ export default function MatchCard({
     );
   }
 
-  // group variant — «табло»: эмблемы и имена по краям, крупный счёт по центру.
+  // group variant — «табло»: эмблемы по краям, счёт и кнопка по центру,
+  // фон подсвечен цветами клубов.
   const w1 = isDone && match.score1 > match.score2;
   const w2 = isDone && match.score2 > match.score1;
   const draw = isDone && !w1 && !w2;
   const bothFilled = s1 !== '' && s2 !== '';
-  const resultText = w1 ? `Победа · ${match.t1}` : w2 ? `Победа · ${match.t2}` : 'Ничья';
+  const canEnter = !isDone && editable && allowEntry;
+  const meta1 = playerMeta?.[match.t1];
+  const meta2 = playerMeta?.[match.t2];
 
-  const side = (name, isWinner, isLoser) => (
-    <div className={'mc-side' + (isWinner ? ' win' : '') + (isLoser ? ' lose' : '')}>
-      <Crest name={name} meta={playerMeta && playerMeta[name]} showClub={cfg.hasClub} />
-      <span className="mc-name" title={name}>{name}</span>
-      {cfg.hasClub && playerMeta?.[name]?.club && <span className="mc-club">{playerMeta[name].club}</span>}
+  const side = (name, meta, isWinner, isLoser) => (
+    <div className={'lm-side' + (isWinner ? ' win' : '') + (isLoser ? ' lose' : '')}>
+      <Crest name={name} meta={meta} showClub={clubsVisible} large />
+      <span className="lm-name" title={name}>{name}</span>
     </div>
   );
 
+  const scoreInput = (value, setValue, name) => (
+    <input
+      type="number" inputMode="numeric" min="0" max="99" className="lm-digit lm-input" placeholder="0"
+      aria-label={`Счёт: ${name}`} value={value} onChange={e => { setValue(e.target.value); if (error) setError(null); }} onKeyDown={onEnter}
+    />
+  );
+
   return (
-    <div className={'match-card' + (isDone ? ' done' : editable ? ' open' : ' pending') + (draw ? ' draw' : '')}>
-      <div className="mc-board">
-        {side(match.t1, w1, w2)}
-        <div className="mc-center">
-          {isDone ? (
-            <div className="mc-score" aria-label={`Счёт ${match.score1}:${match.score2}`}>
-              <span className={w1 ? 'win' : ''}>{match.score1}</span>
-              <span className="mc-colon">:</span>
-              <span className={w2 ? 'win' : ''}>{match.score2}</span>
-            </div>
-          ) : editable ? (
-            <div className="mc-inputs">
-              <input type="number" inputMode="numeric" min="0" max="99" className="mc-input" placeholder="–" aria-label={`Счёт: ${match.t1}`} value={s1} onChange={e => setS1(e.target.value)} onKeyDown={onEnter} />
-              <span className="mc-colon">:</span>
-              <input type="number" inputMode="numeric" min="0" max="99" className="mc-input" placeholder="–" aria-label={`Счёт: ${match.t2}`} value={s2} onChange={e => setS2(e.target.value)} onKeyDown={onEnter} />
-            </div>
-          ) : (
-            <div className="mc-vs">VS</div>
-          )}
+    <div
+      className={'lm-card' + (isDone ? ' done' : canEnter ? ' open' : ' pending') + (draw ? ' draw' : '') + (justDone ? ' just-done' : '')}
+      data-pairs={[match.t1, match.t2].some(n => String(n).includes(' / '))}
+      style={{ '--c1': sideColor(match.t1, meta1, clubsVisible), '--c2': sideColor(match.t2, meta2, clubsVisible) }}
+    >
+      <div className="lm-board">
+        {side(match.t1, meta1, w1, w2)}
+        <div className="lm-center">
+          <div className={'lm-score' + (canEnter ? ' entry' : '')}>
+            {isDone ? (
+              <span className={'lm-digit' + (w1 ? ' win' : draw ? ' even' : '')} aria-label={`Счёт ${match.score1}:${match.score2}`}>{match.score1}</span>
+            ) : canEnter ? scoreInput(s1, setS1, match.t1) : <span className="lm-digit empty">–</span>}
+
+            {isDone ? (
+              editable ? (
+                <button type="button" className="lm-btn edit" onClick={onEdit} aria-label={`Изменить счёт матча ${match.t1} — ${match.t2}`} title="Изменить счёт">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /></svg>
+                </button>
+              ) : <span className="lm-colon">:</span>
+            ) : canEnter ? (
+              <button type="button" className={'lm-btn confirm' + (bothFilled ? ' ready' : '')} onClick={handleConfirm} aria-label={bothFilled ? `Подтвердить счёт ${s1}:${s2}` : 'Подтвердить счёт'} title="Подтвердить счёт">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            ) : <span className="lm-colon">:</span>}
+
+            {isDone ? (
+              <span className={'lm-digit' + (w2 ? ' win' : draw ? ' even' : '')}>{match.score2}</span>
+            ) : canEnter ? scoreInput(s2, setS2, match.t2) : <span className="lm-digit empty">–</span>}
+          </div>
+          <div className="lm-vs">{draw ? 'НИЧЬЯ' : 'VS'}</div>
         </div>
-        {side(match.t2, w2, w1)}
+        {side(match.t2, meta2, w2, w1)}
       </div>
-
-      {isDone && (
-        <div className="mc-foot">
-          <span className="mc-result">{draw ? '🤝 ' : '🏆 '}{resultText}</span>
-          {editable && (
-            <button type="button" className="mc-edit" aria-label={`Изменить счёт матча ${match.t1} — ${match.t2}`} onClick={onEdit}>
-              ✏️ Изменить
-            </button>
-          )}
-        </div>
-      )}
-
-      {!isDone && editable && (
-        <>
-          {error && <div className="match-error" role="alert">{error}</div>}
-          <button type="button" className={'mc-confirm' + (bothFilled ? ' ready' : '')} onClick={handleConfirm}>
-            {bothFilled ? `Подтвердить ${s1} : ${s2} ✓` : 'Введите счёт'}
-          </button>
-        </>
-      )}
+      {error && <div className="lm-error" role="alert">{error}</div>}
     </div>
   );
 }
 
 // Эмблема клуба, флаг или — если клуба нет — инициалы на цветном круге.
-function Crest({ name, meta, showClub, small = false }) {
-  const size = small ? ' small' : '';
+export function Crest({ name, meta, showClub, small = false, large = false, tiny = false }) {
+  const size = small ? ' small' : large ? ' large' : tiny ? ' tiny' : '';
   if (showClub && meta?.club) {
     return (
       <span className={'mc-crest' + size} aria-hidden="true">
@@ -195,10 +216,20 @@ function Crest({ name, meta, showClub, small = false }) {
     );
   }
   const text = String(name || '?');
-  let hash = 0;
-  for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) % 360;
+  const hash = nameHue(text);
   const initials = text.split(/[\s&/+]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   return (
     <span className={'mc-crest mc-initials' + size} style={{ '--hue': hash }} aria-hidden="true">{initials || '?'}</span>
+  );
+}
+
+// Две надписи в одной ячейке: смена «Введите счёт» ↔ «Подтвердить» идёт
+// через размытие, без скачка ширины.
+function ConfirmLabel({ ready, s1, s2 }) {
+  return (
+    <>
+      <span className="confirm-label" data-hidden={ready}>Введите счёт</span>
+      <span className="confirm-label" data-hidden={!ready} aria-hidden={!ready}>Подтвердить {s1} : {s2} ✓</span>
+    </>
   );
 }

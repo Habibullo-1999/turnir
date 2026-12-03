@@ -219,3 +219,64 @@
   .bracket-tree .round-col:not(.last) .match-wrapper::after { right: -10px; width: 10px; }
   .bracket-tree .round-col:not(.first) .match-wrapper::before { left: -10px; width: 10px; }
 }
+
+/* ───────────── Предстоящий vs сыгранный ─────────────
+   Предстоящий — «живой»: яркий, со свечением и меткой.
+   Сыгранный — спокойный архив: плоский, приглушённый. */
+.mc-status {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.mc-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: theme-pulse 1.6s ease-in-out infinite; }
+.match-card .mc-board { padding-top: 40px; }
+.match-card::after { top: 64px; }
+
+/* Сыгранный */
+.match-card.done {
+  background: #0c130d;
+  border-color: rgba(255,255,255,0.05);
+  box-shadow: none;
+}
+.match-card.done::before, .match-card.done::after { opacity: 0.5; }
+.match-card.done .mc-status { color: var(--text-dim); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); }
+.match-card.done .mc-score { background: rgba(0,0,0,0.45); border-color: transparent; }
+.match-card.done .mc-side:not(.win) .mc-crest { filter: grayscale(0.7); }
+.match-card.done .mc-foot { background: transparent; }
+
+/* Предстоящий */
+.match-card.open, .match-card.pending {
+  border-color: rgba(34,197,94,0.55);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(34,197,94,0.16), transparent 65%),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(34,197,94,0.035) 39px 40px),
+    #111d12;
+  box-shadow: 0 0 0 1px rgba(34,197,94,0.12) inset, 0 14px 34px -18px rgba(34,197,94,0.75);
+}
+.match-card.open::before { background: linear-gradient(180deg, transparent, rgba(34,197,94,0.22) 30%, rgba(34,197,94,0.22) 70%, transparent); }
+.match-card.open::after { border-color: rgba(34,197,94,0.22); }
+.match-card.open .mc-status, .match-card.pending .mc-status {
+  color: #04110a; background: var(--green); box-shadow: 0 4px 14px -4px rgba(34,197,94,0.7);
+}
+.match-card.open .mc-name { color: #fff; }
+.match-card.open .mc-crest { border-color: rgba(34,197,94,0.35); }
+
+/* Плей-офф */
+.bc-status {
+  display: flex; align-items: center; gap: 6px; padding: 6px 12px 0;
+  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green);
+}
+.bracket-card.done:not(.bye) { background: #0c130d; border-color: rgba(255,255,255,0.05); }
+.bracket-card.done .bc-row.lose .mc-crest { filter: grayscale(0.7); }
+.bracket-card.open {
+  border-color: rgba(34,197,94,0.55);
+  box-shadow: 0 0 0 1px rgba(34,197,94,0.12) inset, 0 14px 30px -18px rgba(34,197,94,0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-status-dot { animation: none; }
+}
+
+/* ───── Шапка этапа ───── */
+.stage-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }

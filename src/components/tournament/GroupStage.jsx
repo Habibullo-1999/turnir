@@ -2,6 +2,8 @@ import React from 'react';
 import StandingsTable from './StandingsTable.jsx';
 import MatchCard from './MatchCard.jsx';
 import GroupRearrange from './GroupRearrange.jsx';
+import TourTabs from './TourTabs.jsx';
+import { plural } from '../../utils/format.js';
 import { computeGroupTours, computeLeagueTours } from '../../utils/groups.js';
 import { hasGroupsStarted } from '../../utils/manualRearrange.js';
 import { getSportConfig } from '../../utils/sportConfig.js';
@@ -19,53 +21,47 @@ export default function GroupStage({ tournament, editable, onConfirmMatch, onEdi
   const canRearrange = editable && !isLeague && !hasGroupsStarted(tournament.groups);
 
   return (
-    <div className="card" id="group-section">
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <div className="bracket-title">{tournament.name}</div>
-          <div className="bracket-subtitle">
-            {isLeague
-              ? isDoubleLeague
-                ? `${tournament.players.length} ${cfg.unitNoun} · ${tournament.players.length * (tournament.players.length - 1)} матчей · каждый с каждым дважды`
-                : `${tournament.players.length} ${cfg.unitNoun} · ${tournament.players.length * (tournament.players.length - 1) / 2} матчей · каждый с каждым`
-              : `${tournament.players.length} ${cfg.unitNoun} · ${tournament.groups.length} групп${tournament.format === 'group+playoff' ? ' → плей-офф' : ''}`}
-          </div>
-        </div>
-        {showAdvance && editable && (
+    <div className="league-stage" id="group-section">
+      {showAdvance && editable && (
+        <div className="stage-head">
           <button className="btn btn-secondary" onClick={onAdvance}>⚡ К плей-офф</button>
-        )}
-      </div>
+        </div>
+      )}
 
       {canRearrange && <GroupRearrange groups={tournament.groups} onMove={onMovePlayer} />}
 
       <div id="groups-container">
         {tournament.groups.map((group, gIdx) => {
           const tours = isDoubleLeague ? computeLeagueTours(group) : computeGroupTours(group);
+          const card = mIdx => (
+            <MatchCard
+              key={mIdx}
+              variant="group"
+              match={group.matches[mIdx]}
+              playerMeta={participantMeta}
+              sport={tournament.sport}
+              editable={editable}
+              onConfirm={(s1, s2) => onConfirmMatch(gIdx, mIdx, s1, s2)}
+              onEdit={() => onEditMatch(gIdx, mIdx)}
+            />
+          );
+          const tourList = tours.map((matchIndices, tIdx) => ({
+            key: tIdx,
+            label: `Тур ${tIdx + 1}`,
+            matches: matchIndices.map(mIdx => ({ key: mIdx, played: Boolean(group.matches[mIdx].played), render: () => card(mIdx) })),
+          }));
+          const n = group.players.length;
           return (
             <div className="group-block" key={group.name + gIdx}>
-              <div className="group-name">{isLeague ? '🏅 Лига' : group.name}</div>
-              <StandingsTable group={group} advanceCount={advanceCount} sport={tournament.sport} />
-              <div className="group-tours">
-                {tours.map((matchIndices, tIdx) => (
-                  <div className="group-tour" key={tIdx}>
-                    <div className="group-tour-label">Тур {tIdx + 1}</div>
-                    <div className="group-tour-matches">
-                      {matchIndices.map(mIdx => (
-                        <MatchCard
-                          key={mIdx}
-                          variant="group"
-                          match={group.matches[mIdx]}
-                          playerMeta={participantMeta}
-                          sport={tournament.sport}
-                          editable={editable}
-                          onConfirm={(s1, s2) => onConfirmMatch(gIdx, mIdx, s1, s2)}
-                          onEdit={() => onEditMatch(gIdx, mIdx)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <StandingsTable
+                group={group}
+                advanceCount={advanceCount}
+                sport={tournament.sport}
+                playerMeta={participantMeta}
+                title={isLeague ? 'Лига' : group.name}
+                subtitle={`${n} ${plural(n, 'участник', 'участника', 'участников')} · ${group.matches.length} ${plural(group.matches.length, 'матч', 'матча', 'матчей')}`}
+              />
+              <TourTabs tours={tourList} />
             </div>
           );
         })}

@@ -32,7 +32,7 @@ export default function WinnerBanner({
   return (
     <>
       {celebrate && <ConfettiEffect key={winner} />}
-      <div className="card" id="winner-section">
+      <div className={'card' + (celebrate ? ' celebrate' : '')} id="winner-section">
         {isHabibWinner ? (
           <img className="habib-trophy" src={habibTrophySrc} alt="Prince Habibu" />
         ) : (
