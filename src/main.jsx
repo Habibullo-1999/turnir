@@ -4,6 +4,8 @@ import App from './App.jsx';
 import './styles/index.css';
 import './styles/theme.css';
 import './styles/match-card.css';
+import './styles/league.css';
+import './styles/motion.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

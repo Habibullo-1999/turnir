@@ -1,0 +1,163 @@
+/* ═══════════════════════════════════════════════════════════════
+   Движение. Правила:
+   • анимируем только transform / opacity / clip-path / filter;
+   • появление — ease-out, перемещение по экрану — ease-in-out;
+   • интерфейс < 300 мс, окна до 250 мс, выход быстрее входа;
+   • hover — только на устройствах с мышью.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ───── Точные свойства вместо `transition: all` ───── */
+.btn {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.format-btn {
+  transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.format-btn:active { transform: scale(0.97); }
+.p-remove, .tml-roster-btn { transition: transform 140ms var(--ease-out), border-color 160ms ease, color 160ms ease; }
+.p-remove:active, .tml-roster-btn:active, .tml-goal-ctl button:active:not(:disabled) { transform: scale(0.94); }
+
+/* Hover из старых стилей срабатывал и на телефоне после тапа — гасим. */
+@media (hover: none) {
+  .btn-primary:hover { box-shadow: 0 8px 24px -10px rgba(34,197,94,0.7); }
+  .btn-secondary:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
+  .btn-reset:hover { border-color: var(--border); color: var(--text-muted); }
+  .p-remove:hover { border-color: var(--border); color: var(--text-dim); }
+  .format-btn:hover { border-color: var(--border); color: var(--text-muted); }
+  .pause-btn:hover { background: rgba(34,197,94,0.08); }
+}
+
+/* ───── Навигация: индикатор скользит, а не перепрыгивает ───── */
+.header-nav { position: relative; isolation: isolate; }
+.nav-btn.active { background: transparent; color: var(--text); }
+.nav-btn.active:hover { background: transparent; color: var(--text); }
+.nav-overlay {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  display: flex; gap: 4px; padding: 5px; border-radius: inherit;
+  /* Копия пунктов в «активном» стиле; видна только под выбранным пунктом. */
+  clip-path: inset(var(--clip, 0 50% 0 50%) round 999px);
+}
+.nav-overlay[data-ready="true"] { transition: clip-path 280ms var(--ease-in-out), opacity 200ms ease; }
+.nav-overlay[data-empty="true"] { opacity: 0; }
+.nav-overlay .nav-btn { color: var(--lime-nav); background: #2a3034; border-radius: 0; }
+.nav-overlay .nav-btn:first-child { border-radius: 999px 0 0 999px; }
+.nav-overlay .nav-btn:last-child { border-radius: 0 999px 999px 0; }
+/* Зазор между пунктами тоже закрашиваем, чтобы при скольжении не мигал. */
+.nav-overlay { background: #2a3034; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+
+/* ───── Удаление удержанием ───── */
+.hold-btn { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hold-fill {
+  position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--red); color: #fff; font-weight: 700; pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out);
+}
+.hold-btn.holding .hold-fill { clip-path: inset(0 0 0 0); transition: clip-path var(--hold-ms, 1500ms) linear; }
+.hold-btn.holding { transform: scale(0.97); }
+.hold-hint { font-size: 0.72rem; color: var(--text-dim); margin-top: 6px; text-align: right; transition: color 160ms ease; }
+.hold-hint.nudge { color: #fca5a5; animation: hold-nudge 320ms var(--ease-out); }
+@keyframes hold-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+.hold-wrap { display: flex; flex-direction: column; align-items: flex-end; }
+
+/* ───── Окна: появляются из 96%, а не из ниоткуда ───── */
+.confirm-delete-dialog {
+  animation: none;
+  opacity: 1; transform: scale(1);
+  transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
+}
+@starting-style {
+  .confirm-delete-dialog[open] { opacity: 0; transform: scale(0.96) translateY(6px); }
+}
+.confirm-delete-dialog::backdrop { transition: opacity 200ms ease; opacity: 1; }
+@starting-style {
+  .confirm-delete-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* ───── Индикатор сохранения ───── */
+.save-indicator { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), color 200ms ease; }
+@starting-style {
+  .save-indicator { opacity: 0; transform: translateY(-4px); }
+}
+.save-indicator.saved { animation: save-tick 260ms var(--ease-out); }
+@keyframes save-tick { from { transform: scale(0.96); } }
+
+/* ───── Счёт подтверждён: короткий «щелчок» табло ───── */
+.match-card.just-done .mc-score,
+.bracket-card.just-done .bc-row.win .bc-score {
+  animation: score-pop 320ms var(--ease-out);
+}
+.match-card.just-done .mc-side.win .mc-crest,
+.bracket-card.just-done .bc-row.win .mc-crest {
+  animation: crest-ring 520ms var(--ease-out);
+}
+@keyframes score-pop {
+  0% { transform: scale(0.9); opacity: 0.4; filter: blur(2px); }
+  100% { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+@keyframes crest-ring {
+  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+}
+/* Кнопка подтверждения: текст сменяется через лёгкое размытие. */
+.mc-confirm, .bc-confirm { display: grid; place-items: center; }
+.confirm-label { grid-area: 1 / 1; transition: opacity 180ms ease, filter 180ms ease, transform 180ms var(--ease-out); }
+.confirm-label[data-hidden="true"] { opacity: 0; filter: blur(3px); transform: scale(0.96); }
+
+/* ───── Копирование ссылки ───── */
+.copy-btn { display: inline-grid; place-items: center; min-width: 140px; }
+.copy-label { grid-area: 1 / 1; transition: opacity 200ms ease, filter 200ms ease, transform 200ms var(--ease-out); }
+.copy-label[data-hidden="true"] { opacity: 0; filter: blur(4px); transform: scale(0.94); }
+.copy-btn.copied { color: var(--green); border-color: var(--green-dim); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ───── Победитель: редкое событие — можно порадовать ───── */
+#winner-section.celebrate .trophy,
+#winner-section.celebrate .habib-trophy { animation: trophy-in 600ms var(--ease-spring) both, theme-float 2.4s ease-in-out 600ms infinite; }
+#winner-section.celebrate .winner-label { animation: theme-rise 300ms var(--ease-out) 250ms both; }
+#winner-section.celebrate .winner-name { animation: name-reveal 900ms var(--ease-in-out) 350ms both; }
+#winner-section.celebrate .winner-sub,
+#winner-section.celebrate .winner-actions { animation: theme-rise 320ms var(--ease-out) 1000ms both; }
+@keyframes trophy-in { from { opacity: 0; transform: scale(0.6) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes name-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* Бесконечное покачивание — только при празднике, в спокойном режиме кубок стоит. */
+.trophy, .habib-trophy { animation: none; }
+
+/* ───── Каскад на главной: неравные паузы ───── */
+.home-sport-card { animation-duration: 380ms; }
+.home-sport-card:nth-child(1) { --delay: 0ms; }
+.home-sport-card:nth-child(2) { --delay: 50ms; }
+.home-sport-card:nth-child(3) { --delay: 90ms; }
+.home-sport-card:nth-child(4) { --delay: 120ms; }
+.home-sport-card:nth-child(5) { --delay: 145ms; }
+.home-sport-card:nth-child(6) { --delay: 165ms; }
+.home-continue-card { animation-duration: 340ms; }
+.home-continue-card:nth-child(2) { animation-delay: 45ms; }
+.home-continue-card:nth-child(3) { animation-delay: 80ms; }
+.home-continue-card:nth-child(4) { animation-delay: 105ms; }
+.home-hero, .page-head { animation-duration: 360ms; }
+
+/* Быстрый спиннер выглядит как быстрая загрузка. */
+.spinner, .save-indicator .spinner-sm { animation-duration: 600ms; }
+
+/* ───── Меньше движения — но не ноль: оставляем прозрачность ───── */
+@media (prefers-reduced-motion: reduce) {
+  .nav-overlay[data-ready="true"] { transition: opacity 150ms ease; }
+  #winner-section.celebrate .winner-name { animation: theme-fade 300ms ease both !important; animation-iteration-count: 1 !important; }
+  .hold-btn.holding .hold-fill { transition-duration: var(--hold-ms, 1500ms) !important; }
+}

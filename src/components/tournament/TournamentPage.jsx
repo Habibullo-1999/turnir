@@ -14,8 +14,6 @@ import { changeDoublesFormat } from '../../utils/changeDoublesFormat.js';
 import ParticipantRemoval from './ParticipantRemoval.jsx';
 import SaveIndicator from '../SaveIndicator.jsx';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
-import PageHead from '../PageHead.jsx';
-import { getSportTheme } from '../../utils/sportTheme.js';
 import { useTournament } from '../../context/TournamentContext.jsx';
 import {
   confirmBracketScore, confirmBracketPenalty, clearBracketMatch,
@@ -36,7 +34,6 @@ import { addParticipant } from '../../utils/participantActions.js';
 import { removeParticipant } from '../../utils/removeParticipant.js';
 import { DRAW_LABEL, getScores } from '../../utils/teamMatchLog.js';
 
-const FORMAT_LABEL = { playoff: 'Плей-офф', group: 'Групповой этап', 'group+playoff': 'Группы + плей-офф', league: 'Лига' };
 
 const TEAM_MATCH_BANNER = {
   reopenLabel: '↩️ Вернуть матч (исправить)',
@@ -228,38 +225,18 @@ export default function TournamentPage({ onHome }) {
     closeTournament();
     onHome();
   }
-  function handleGoHome() {
-    closeTournament();
-    onHome();
-  }
 
-  const theme = getSportTheme(tournament.sport);
-  const playerCount = (tournament.players || []).length;
-  const formatLabel = isTurnik ? `Раунд ${tournament.round || 1}`
-    : isAmericano ? (tournament.format === 'league' ? 'Лига · дома и в гостях' : 'Американо')
-    : isTeamMatchLog ? 'Матч'
-    : (FORMAT_LABEL[tournament.format] || 'Турнир');
   const winner = tournament.status === 'finished' ? getTournamentWinner(tournament) : null;
   const canAddParticipant = editable && (isAmericano || (isBracketGroup && cfg.sport === FOOTBALL));
   const canManage = editable && !finishingMatch;
 
   return (
     <div className="tournament-stack">
-      <div className="tournament-toolbar">
-        <button type="button" className="back-link" onClick={handleGoHome}>← На главную</button>
-        {editable && <SaveIndicator status={saveStatus} error={saveError} />}
-      </div>
-
-      <PageHead
-        accent={theme.accent}
-        icon={cfg.icon}
-        eyebrow={cfg.label}
-        status={editable
-          ? <span className="page-head-status"><span className="dot" aria-hidden="true" />Идёт</span>
-          : <span className="page-head-status finished">Завершён</span>}
-        title={tournament.name || (isTeamMatchLog ? 'Матч' : 'Турнир')}
-        sub={`${formatLabel} · ${playerCount} ${cfg.unitNoun}`}
-      />
+      {editable && (
+        <div className="tournament-toolbar">
+          <SaveIndicator status={saveStatus} error={saveError} />
+        </div>
+      )}
 
       {winner && (
         <WinnerBanner
@@ -339,9 +316,16 @@ export default function TournamentPage({ onHome }) {
 
       {tournament.status === 'active' && <ShareCard tournamentId={tournament.id} tournamentName={tournament.name} />}
 
-      <details className="manage-panel">
+      <details className="manage-panel gl-card">
         <summary>
-          ⚙️ Управление {isTeamMatchLog ? 'матчем' : 'турниром'}
+          <span className="gl-ico" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
+              <circle cx="13" cy="6" r="2" />
+              <circle cx="7" cy="14" r="2" />
+            </svg>
+          </span>
+          <span className="manage-panel-title">Управление {isTeamMatchLog ? 'матчем' : 'турниром'}</span>
           <span className="manage-panel-hint">
             {canManage ? (canAddParticipant ? 'участники, формат, удаление' : 'участники, удаление') : 'удаление'}
           </span>
@@ -367,7 +351,7 @@ export default function TournamentPage({ onHome }) {
               <b>Удалить {isTeamMatchLog ? 'матч' : 'турнир'}</b>
               Все результаты будут удалены из списка и истории без возможности восстановления.
             </div>
-            <DeleteTournamentButton tournament={tournament} onDeleted={onHome} className="btn btn-ghost-danger btn-sm" />
+            <DeleteTournamentButton tournament={tournament} onDeleted={onHome} className="btn btn-ghost-danger btn-sm" hold />
           </div>
         </div>
       </details>
