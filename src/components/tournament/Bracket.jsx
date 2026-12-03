@@ -24,23 +24,23 @@ export default function Bracket({ tournament, editable, onConfirm, onNeedPenalty
           🍀 <strong>Lucky Loser</strong> — лучший проигравший из предыдущего раунда по разнице {cfg.diffGenitive}
         </div>
       )}
-      <div className="bracket-scroll" style={{ marginTop: 16 }}>
-        <div className="bracket">
+      <div className="bracket-scroll">
+        <div className="bracket bracket-tree">
           {tournament.rounds.map((round, rIdx) => (
-            <React.Fragment key={rIdx}>
-              <RoundColumn
-                round={round}
-                roundIdx={rIdx}
-                label={tournament.roundLabels[rIdx]}
-                playerMeta={participantMeta}
-                sport={tournament.sport}
-                editable={editable}
-                onConfirm={onConfirm}
-                onNeedPenalty={onNeedPenalty}
-                onEdit={onEdit}
-              />
-              {rIdx < tournament.rounds.length - 1 && <div style={{ width: 24, flexShrink: 0 }} />}
-            </React.Fragment>
+            <RoundColumn
+              key={rIdx}
+              round={round}
+              roundIdx={rIdx}
+              label={tournament.roundLabels[rIdx]}
+              playerMeta={participantMeta}
+              sport={tournament.sport}
+              editable={editable}
+              onConfirm={onConfirm}
+              onNeedPenalty={onNeedPenalty}
+              onEdit={onEdit}
+              isFirst={rIdx === 0}
+              isLast={rIdx === tournament.rounds.length - 1}
+            />
           ))}
         </div>
       </div>

@@ -9,7 +9,7 @@ const FORMATS = [
 
 export default function FormatPicker({ value, onChange, options = FORMATS }) {
   return (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <div className="format-picker" role="group" aria-label="Формат турнира">
       {options.map(({ fmt, label }) => (
         <button
           key={fmt}

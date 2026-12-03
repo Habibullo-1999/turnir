@@ -9,6 +9,7 @@ import { DRAW_LABEL } from '../../utils/teamMatchLog.js';
 import { getTournament } from '../../services/tournaments.js';
 import { getSportConfig } from '../../utils/sportConfig.js';
 import { getTournamentWinner } from '../../utils/tournamentWinner.js';
+import { getSportTheme, iconClass } from '../../utils/sportTheme.js';
 
 const FORMAT_LABEL = { playoff: '🏆 Плей-офф', group: '📊 Групповой', 'group+playoff': '📊→🏆 Группы + Плей-офф', league: '🏅 Лига' };
 const REFRESH_SECONDS = 30;
@@ -40,10 +41,31 @@ export default function ViewOnlyPage({ id }) {
     return () => clearInterval(tick);
   }, [load]);
 
-  if (notFound) {
-    return <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Турнир не найден или завершён.</div>;
+  function refreshNow() {
+    load();
+    setCountdown(REFRESH_SECONDS);
   }
-  if (!tournament) return null;
+
+  if (notFound) {
+    return (
+      <div className="container">
+        <div className="card vo-empty">
+          <div className="vo-empty-icon" aria-hidden="true">🔍</div>
+          <div className="vo-empty-title">Турнир не найден</div>
+          <div className="vo-empty-text">Возможно, его удалили или ссылка скопирована не полностью.</div>
+          <a className="btn btn-secondary" href="#/">На главную</a>
+        </div>
+      </div>
+    );
+  }
+  if (!tournament) {
+    return (
+      <div className="container" aria-busy="true" aria-label="Загрузка турнира…">
+        <div className="skeleton" style={{ height: 150 }} />
+        <div className="skeleton" style={{ height: 320 }} />
+      </div>
+    );
+  }
 
   const cfg = getSportConfig(tournament.sport);
   const isTurnik = cfg.engine === 'turnik-ladder';
@@ -56,10 +78,11 @@ export default function ViewOnlyPage({ id }) {
     <div>
       <div className="view-only-banner">
         <span className="live-dot" />
-        LIVE · Режим просмотра — редактирование недоступно
+        {tournament.status === 'finished' ? 'Турнир завершён · режим просмотра' : 'LIVE · режим просмотра'}
       </div>
       <div className="container">
-        <div className="vo-hero">
+        <div className="vo-hero" style={{ '--accent': getSportTheme(tournament.sport).accent }}>
+          <div className={iconClass('page-head-icon vo-hero-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</div>
           <div className="vo-hero-name">{tournament.name || 'Турнир'}</div>
           <div className="vo-hero-sub">
             {isTurnik ? `${cfg.icon} Турник`
@@ -68,8 +91,9 @@ export default function ViewOnlyPage({ id }) {
               : (FORMAT_LABEL[tournament.format] || '')} · {(tournament.players || []).length} {cfg.unitNoun}
           </div>
           <div className="vo-refresh">
-            <span>Обновление через <span>{countdown}</span> сек</span>
+            <span>Обновление через {countdown} сек</span>
             <div className="vo-refresh-bar"><div className="vo-refresh-bar-fill" style={{ width: `${(countdown / REFRESH_SECONDS) * 100}%` }} /></div>
+            <button type="button" className="vo-refresh-btn" onClick={refreshNow}>↻ Обновить</button>
           </div>
         </div>
 

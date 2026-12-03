@@ -14,6 +14,8 @@ import { changeDoublesFormat } from '../../utils/changeDoublesFormat.js';
 import ParticipantRemoval from './ParticipantRemoval.jsx';
 import SaveIndicator from '../SaveIndicator.jsx';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
+import PageHead from '../PageHead.jsx';
+import { getSportTheme } from '../../utils/sportTheme.js';
 import { useTournament } from '../../context/TournamentContext.jsx';
 import {
   confirmBracketScore, confirmBracketPenalty, clearBracketMatch,
@@ -33,6 +35,8 @@ import { FOOTBALL, FOOTBALL_DOUBLES, getSportConfig } from '../../utils/sportCon
 import { addParticipant } from '../../utils/participantActions.js';
 import { removeParticipant } from '../../utils/removeParticipant.js';
 import { DRAW_LABEL, getScores } from '../../utils/teamMatchLog.js';
+
+const FORMAT_LABEL = { playoff: 'Плей-офф', group: 'Групповой этап', 'group+playoff': 'Группы + плей-офф', league: 'Лига' };
 
 const TEAM_MATCH_BANNER = {
   reopenLabel: '↩️ Вернуть матч (исправить)',
@@ -229,26 +233,43 @@ export default function TournamentPage({ onHome }) {
     onHome();
   }
 
-  return (
-    <div>
-      {editable && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
-          <SaveIndicator status={saveStatus} error={saveError} />
-          <button className="pause-btn" onClick={handleGoHome}>🏠 Домой</button>
-        </div>
-      )}
+  const theme = getSportTheme(tournament.sport);
+  const playerCount = (tournament.players || []).length;
+  const formatLabel = isTurnik ? `Раунд ${tournament.round || 1}`
+    : isAmericano ? (tournament.format === 'league' ? 'Лига · дома и в гостях' : 'Американо')
+    : isTeamMatchLog ? 'Матч'
+    : (FORMAT_LABEL[tournament.format] || 'Турнир');
+  const winner = tournament.status === 'finished' ? getTournamentWinner(tournament) : null;
+  const canAddParticipant = editable && (isAmericano || (isBracketGroup && cfg.sport === FOOTBALL));
+  const canManage = editable && !finishingMatch;
 
-      {editable && tournament.sport === FOOTBALL_DOUBLES && <ChangeDoublesFormat
-        key={`format-${tournament.id}`}
-        tournament={tournament}
-        onChange={format => {
-          const seed = Math.floor(Math.random() * 2 ** 32);
-          changeDoublesFormat(structuredClone(tournament), format, seed);
-          mutate(draft => changeDoublesFormat(draft, format, seed));
-          setPenaltyCtx(null);
-          setEditCtx(null);
-        }}
-      />}
+  return (
+    <div className="tournament-stack">
+      <div className="tournament-toolbar">
+        <button type="button" className="back-link" onClick={handleGoHome}>← На главную</button>
+        {editable && <SaveIndicator status={saveStatus} error={saveError} />}
+      </div>
+
+      <PageHead
+        accent={theme.accent}
+        icon={cfg.icon}
+        eyebrow={cfg.label}
+        status={editable
+          ? <span className="page-head-status"><span className="dot" aria-hidden="true" />Идёт</span>
+          : <span className="page-head-status finished">Завершён</span>}
+        title={tournament.name || (isTeamMatchLog ? 'Матч' : 'Турнир')}
+        sub={`${formatLabel} · ${playerCount} ${cfg.unitNoun}`}
+      />
+
+      {winner && (
+        <WinnerBanner
+          tournament={tournament}
+          celebrate={justFinished}
+          onNewTournament={handleNewTournament}
+          onReopen={handleReopen}
+          {...(isTeamMatchLog ? teamMatchBannerProps(tournament) : {})}
+        />
+      )}
 
       {isTurnik && (
         <TurnikLadder
@@ -259,10 +280,6 @@ export default function TournamentPage({ onHome }) {
           onUndo={handleLadderUndo}
           onAdvance={handleLadderAdvance}
         />
-      )}
-
-      {editable && isAmericano && (
-        <AddParticipantForm key={`add-${tournament.id}`} tournament={tournament} onAdd={handleAddParticipant} />
       )}
 
       {isAmericano && (
@@ -295,55 +312,65 @@ export default function TournamentPage({ onHome }) {
         />
       )}
 
-      {isBracketGroup && (
-        <>
-          {editable && cfg.sport === FOOTBALL && (
-            <AddParticipantForm key={`add-${tournament.id}`} tournament={tournament} onAdd={handleAddParticipant} />
-          )}
-          {isGroupFormat && (
-            <GroupStage
-              key={tournament.players.length}
-              tournament={tournament}
-              editable={editable}
-              onConfirmMatch={handleGroupConfirm}
-              onEditMatch={requestGroupEdit}
-              onAdvance={handleAdvance}
-              onMovePlayer={handleMovePlayer}
-            />
-          )}
-
-          {tournament.rounds && tournament.rounds.length > 0 && (
-            <Bracket
-              key={tournament.players.length}
-              tournament={tournament}
-              editable={editable}
-              onConfirm={handleBracketConfirm}
-              onNeedPenalty={handleNeedPenalty}
-              onEdit={requestBracketEdit}
-              onSwap={handleSwap}
-            />
-          )}
-        </>
-      )}
-      {advanceError && <div style={{ color: 'var(--red)', margin: '8px 0' }}>⚠️ {advanceError}</div>}
-
-      {tournament.status === 'finished' && getTournamentWinner(tournament) && (
-        <WinnerBanner
+      {isBracketGroup && isGroupFormat && (
+        <GroupStage
+          key={tournament.players.length}
           tournament={tournament}
-          celebrate={justFinished}
-          onNewTournament={handleNewTournament}
-          onReopen={handleReopen}
-          {...(isTeamMatchLog ? teamMatchBannerProps(tournament) : {})}
+          editable={editable}
+          onConfirmMatch={handleGroupConfirm}
+          onEditMatch={requestGroupEdit}
+          onAdvance={handleAdvance}
+          onMovePlayer={handleMovePlayer}
         />
       )}
 
-      {editable && !finishingMatch && <ParticipantRemoval key={`remove-${tournament.id}`} tournament={tournament} onRemove={handleRemoveParticipant} />}
+      {isBracketGroup && tournament.rounds && tournament.rounds.length > 0 && (
+        <Bracket
+          key={tournament.players.length}
+          tournament={tournament}
+          editable={editable}
+          onConfirm={handleBracketConfirm}
+          onNeedPenalty={handleNeedPenalty}
+          onEdit={requestBracketEdit}
+          onSwap={handleSwap}
+        />
+      )}
+      {advanceError && <div className="form-error" role="alert">⚠️ {advanceError}</div>}
 
-      <div className="tournament-delete-controls">
-        <DeleteTournamentButton tournament={tournament} onDeleted={onHome} />
-      </div>
+      {tournament.status === 'active' && <ShareCard tournamentId={tournament.id} tournamentName={tournament.name} />}
 
-      {tournament.status === 'active' && <ShareCard tournamentId={tournament.id} />}
+      <details className="manage-panel">
+        <summary>
+          ⚙️ Управление {isTeamMatchLog ? 'матчем' : 'турниром'}
+          <span className="manage-panel-hint">
+            {canManage ? (canAddParticipant ? 'участники, формат, удаление' : 'участники, удаление') : 'удаление'}
+          </span>
+        </summary>
+        <div className="manage-panel-body">
+          {editable && tournament.sport === FOOTBALL_DOUBLES && <ChangeDoublesFormat
+            key={`format-${tournament.id}`}
+            tournament={tournament}
+            onChange={format => {
+              const seed = Math.floor(Math.random() * 2 ** 32);
+              changeDoublesFormat(structuredClone(tournament), format, seed);
+              mutate(draft => changeDoublesFormat(draft, format, seed));
+              setPenaltyCtx(null);
+              setEditCtx(null);
+            }}
+          />}
+          {canAddParticipant && (
+            <AddParticipantForm key={`add-${tournament.id}`} tournament={tournament} onAdd={handleAddParticipant} />
+          )}
+          {canManage && <ParticipantRemoval key={`remove-${tournament.id}`} tournament={tournament} onRemove={handleRemoveParticipant} />}
+          <div className="danger-zone">
+            <div className="danger-zone-text">
+              <b>Удалить {isTeamMatchLog ? 'матч' : 'турнир'}</b>
+              Все результаты будут удалены из списка и истории без возможности восстановления.
+            </div>
+            <DeleteTournamentButton tournament={tournament} onDeleted={onHome} className="btn btn-ghost-danger btn-sm" />
+          </div>
+        </div>
+      </details>
 
       {isBracketGroup && <PenaltyModal ctx={penaltyCtx} onConfirm={handleConfirmPenalty} onClose={() => setPenaltyCtx(null)} />}
       <EditScoreConfirmModal ctx={editCtx} onConfirm={confirmEdit} onClose={() => setEditCtx(null)} />

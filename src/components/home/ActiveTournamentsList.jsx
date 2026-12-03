@@ -2,16 +2,34 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { listActive } from '../../services/tournaments.js';
 import { useTournament } from '../../context/TournamentContext.jsx';
 import { getSportConfig, FOOTBALL } from '../../utils/sportConfig.js';
+import { getSportTheme, iconClass } from '../../utils/sportTheme.js';
 import { getScores, getTeams, hasTeams } from '../../utils/teamMatchLog.js';
+import { timeAgo } from '../../utils/format.js';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
 
-const FORMAT_LABEL = { playoff: '🏆 Плей-офф', group: '📊 Групповой', 'group+playoff': '📊→🏆 Группы + Плей-офф', league: '🏅 Лига' };
+const FORMAT_LABEL = { playoff: 'Плей-офф', group: 'Групповой', 'group+playoff': 'Группы + плей-офф', league: 'Лига' };
 
-export default function ActiveTournamentsList({ sport, onOpen }) {
+function describe(t) {
+  const cfg = getSportConfig(t.sport);
+  let label;
+  if (cfg.engine === 'turnik-ladder') label = `Раунд ${t.round || 1}`;
+  else if (cfg.engine === 'americano') label = t.format === 'league' ? 'Лига · дома и в гостях' : 'Американо';
+  else if (cfg.engine === 'team-match-log') {
+    if (hasTeams(t)) {
+      const [a, b] = getScores(t);
+      const [t1, t2] = getTeams(t);
+      label = `${t1.name} ${a} : ${b} ${t2.name}`;
+    } else label = 'Команды не разделены';
+  } else label = FORMAT_LABEL[t.format] || t.format || '';
+  return `${label} · ${(t.players || []).length} ${cfg.unitNoun}`;
+}
+
+export default function ActiveTournamentsList({ sport, onOpen, emptyText = null }) {
   const { openTournament } = useTournament();
   const [tournaments, setTournaments] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [openingId, setOpeningId] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -25,51 +43,66 @@ export default function ActiveTournamentsList({ sport, onOpen }) {
   useEffect(() => { load(); }, [load]);
 
   async function handleContinue(t) {
-    await openTournament(t.id);
-    onOpen();
+    setOpeningId(t.id);
+    try {
+      await openTournament(t.id);
+      onOpen();
+    } finally {
+      setOpeningId(null);
+    }
   }
 
-  if (loading) return null;
+  if (loading) {
+    return emptyText ? <div className="skeleton" style={{ height: 160 }} aria-hidden="true" /> : null;
+  }
 
   if (error) {
     return (
-      <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-        <div style={{ color: 'var(--red)', fontSize: '0.85rem', marginBottom: 8 }}>⚠️ {error}</div>
-        <button className="btn btn-secondary" onClick={load}>Повторить</button>
+      <div className="form-error" role="alert">
+        ⚠️ {error}{' '}
+        <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Повторить</button>
       </div>
     );
   }
 
-  if (!tournaments.length) return null;
+  if (!tournaments.length) {
+    return emptyText ? (
+      <div className="card vo-empty">
+        <div className="vo-empty-icon" aria-hidden="true">🏟️</div>
+        <div className="vo-empty-text">{emptyText}</div>
+      </div>
+    ) : null;
+  }
 
   return (
-    <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-      <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--green)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ display: 'block', width: 3, height: 14, background: 'var(--green)', borderRadius: 2 }} />
-        Турниры в процессе
-      </div>
+    <div className="card">
+      <div className="card-title">Турниры в процессе</div>
       <div className="saves-list">
-        {tournaments.map(t => (
-          <div className="save-item" key={t.id}>
-            <div className="save-item-info">
-              <div className="save-item-name">{t.name || 'Без названия'}</div>
-              <div className="save-item-meta">
-                {(() => {
-                  const tCfg = getSportConfig(t.sport);
-                  const label = tCfg.engine === 'turnik-ladder' ? `🔝 Раунд ${t.round || 1}`
-                    : tCfg.engine === 'americano' ? `${tCfg.icon} ${t.format === 'league' ? 'Лига · дома и в гостях' : 'Американо'}`
-                    : tCfg.engine === 'team-match-log' ? `${tCfg.icon} ${hasTeams(t) ? `${getTeams(t)[0].name} ${getScores(t)[0]} : ${getScores(t)[1]} ${getTeams(t)[1].name}` : 'команды не разделены'}`
-                    : (FORMAT_LABEL[t.format] || t.format || '');
-                  return `${label} · ${(t.players || []).length} ${tCfg.unitNoun}`;
-                })()}
+        {tournaments.map(t => {
+          const cfg = getSportConfig(t.sport);
+          const accent = getSportTheme(t.sport).accent;
+          const updated = timeAgo(t.updatedAt || t.createdAt);
+          return (
+            <div className="save-item" key={t.id} style={{ '--accent': accent }}>
+              <span className={iconClass('save-item-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
+              <div className="save-item-info">
+                <div className="save-item-name">{t.name || 'Без названия'}</div>
+                <div className="save-item-meta">{describe(t)}{updated ? ` · ${updated}` : ''}</div>
+              </div>
+              <div className="tournament-list-actions">
+                <button type="button" className="btn btn-primary btn-sm save-item-continue" disabled={Boolean(openingId)} onClick={() => handleContinue(t)}>
+                  {openingId === t.id ? 'Открываем…' : 'Продолжить ▶'}
+                </button>
+                <DeleteTournamentButton
+                  tournament={t}
+                  label="Удалить"
+                  className="btn btn-ghost-danger btn-sm"
+                  onDeleted={() => setTournaments(prev => prev.filter(item => item.id !== t.id))}
+                />
               </div>
             </div>
-            <div className="tournament-list-actions">
-              <button className="pause-btn" onClick={() => handleContinue(t)}>▶ Продолжить</button>
-              <DeleteTournamentButton tournament={t} label="Удалить" onDeleted={() => setTournaments(prev => prev.filter(item => item.id !== t.id))} />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
