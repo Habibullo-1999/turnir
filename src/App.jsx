@@ -9,6 +9,7 @@ import ActiveTournamentsList from './components/home/ActiveTournamentsList.jsx';
 import PlayerStaminaPage from './components/football/PlayerStaminaPage.jsx';
 import TournamentPage from './components/tournament/TournamentPage.jsx';
 import HistoryList from './components/history/HistoryList.jsx';
+import PlayerPage from './components/history/PlayerPage.jsx';
 import ViewOnlyPage from './components/viewonly/ViewOnlyPage.jsx';
 import PageHead from './components/PageHead.jsx';
 import { FOOTBALL_REAL, SPORT_CONFIG } from './utils/sportConfig.js';
@@ -119,6 +120,7 @@ export default function App() {
           <Route path="/tournament" element={<TournamentRoute />} />
           <Route path="/tournaments" element={<TournamentsPage />} />
           <Route path="/history" element={<HistoryList />} />
+          <Route path="/history/player/:name" element={<PlayerPage />} />
         </Route>
         <Route path="*" element={<LegacyViewRedirect />} />
       </Routes>

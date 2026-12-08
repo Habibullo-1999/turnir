@@ -5,7 +5,7 @@ import { listActive } from '../services/tournaments.js';
 
 function activeKeyFor(pathname) {
   if (pathname === '/tournament' || pathname === '/tournaments') return 'tournament';
-  if (pathname === '/history') return 'history';
+  if (pathname === '/history' || pathname.startsWith('/history/')) return 'history';
   return null;
 }
 

@@ -1,6 +1,6 @@
 // Акцентный цвет и короткое описание каждого вида спорта для интерфейса.
 export const SPORT_THEME = {
-  football: { accent: '#22c55e', hint: 'Плей-офф, группы или лига · клубы и пенальти' },
+  football: { accent: '#d4f53c', hint: 'Плей-офф, группы или лига · клубы и пенальти' },
   'football-2x2': { accent: '#2dd4bf', hint: 'Американо: пары меняются каждый раунд' },
   'football-real': { accent: '#a3e635', hint: 'Матч на поле · автобаланс команд и статистика' },
   'table-tennis-1x1': { accent: '#fb923c', hint: 'Сетка или группы, без ничьих' },
@@ -8,7 +8,7 @@ export const SPORT_THEME = {
   turnik: { accent: '#38bdf8', hint: 'Лестница: не подтянулся — выбыл' },
 };
 
-const DEFAULT_THEME = { accent: '#22c55e', hint: '' };
+const DEFAULT_THEME = { accent: '#d4f53c', hint: '' };
 
 export function getSportTheme(sport) {
   return SPORT_THEME[sport || 'football'] || DEFAULT_THEME;

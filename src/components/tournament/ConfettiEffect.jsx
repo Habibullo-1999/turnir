@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-const COLORS = ['#22c55e', '#fbbf24', '#ef4444', '#3b82f6', '#a855f7', '#f97316'];
+const COLORS = ['#d4f53c', '#fbbf24', '#ef4444', '#3b82f6', '#a855f7', '#f97316'];
 
 // Remounted by the parent (key={winner name}) each time a new champion is
 // declared, so it re-triggers the burst rather than trying to reset CSS

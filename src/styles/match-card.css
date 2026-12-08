@@ -7,7 +7,7 @@
   border-radius: 18px; border: 1px solid var(--border);
   background:
     linear-gradient(180deg, rgba(255,255,255,0.025), transparent 45%),
-    #101a11;
+    #0e1618;
   transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 160ms var(--ease-out);
 }
 /* Разметка поля: центральная линия и круг за счётом. */
@@ -20,11 +20,11 @@
   transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255,255,255,0.045);
 }
 .match-card.open {
-  border-color: rgba(34,197,94,0.45);
+  border-color: rgba(212,245,60,0.45);
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(34,197,94,0.10), transparent 60%),
-    #101a11;
-  box-shadow: 0 12px 30px -18px rgba(34,197,94,0.6);
+    radial-gradient(120% 90% at 50% 0%, rgba(212,245,60,0.10), transparent 60%),
+    #0e1618;
+  box-shadow: 0 12px 30px -18px rgba(212,245,60,0.6);
 }
 .match-card.open:focus-within { border-color: var(--green); }
 
@@ -50,7 +50,7 @@
 }
 .mc-crest img { width: 28px; height: 28px; object-fit: contain; }
 .mc-flag { font-size: 1.3rem; line-height: 1; }
-.mc-side.win .mc-crest { border-color: rgba(34,197,94,0.6); box-shadow: 0 0 0 3px rgba(34,197,94,0.14), 0 6px 16px -8px rgba(0,0,0,0.8); }
+.mc-side.win .mc-crest { border-color: rgba(212,245,60,0.6); box-shadow: 0 0 0 3px rgba(212,245,60,0.14), 0 6px 16px -8px rgba(0,0,0,0.8); }
 .mc-initials {
   font-family: var(--font-display); font-size: 0.85rem; font-weight: 700; color: #fff;
   background: linear-gradient(135deg, hsl(var(--hue) 55% 38%), hsl(calc(var(--hue) + 40) 60% 26%));
@@ -75,9 +75,9 @@
 .match-card .mc-input {
   width: 52px; height: 52px; padding: 0; border-radius: 14px; text-align: center;
   font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--text);
-  background: #08100a; border: 1px solid #2a3f2a; font-variant-numeric: tabular-nums;
+  background: #081012; border: 1px solid #26383b; font-variant-numeric: tabular-nums;
 }
-.match-card .mc-input::placeholder { color: #3d553d; }
+.match-card .mc-input::placeholder { color: #3a4f53; }
 .match-card .mc-input:focus { border-color: var(--green); box-shadow: 0 0 0 4px var(--green-glow); }
 
 .mc-foot {
@@ -101,15 +101,15 @@
   transition: background 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .mc-confirm.ready {
-  color: #04110a; border: 0;
-  background: linear-gradient(135deg, #34d399 0%, var(--green) 50%, var(--green-dim) 100%);
-  box-shadow: 0 8px 22px -10px rgba(34,197,94,0.8);
+  color: #18240a; border: 0;
+  background: linear-gradient(135deg, #e0fb5c 0%, var(--green) 50%, var(--green-dim) 100%);
+  box-shadow: 0 8px 22px -10px rgba(212,245,60,0.8);
 }
 .mc-confirm:active { transform: scale(0.98); }
 .match-card .match-error { padding: 0 14px 8px; text-align: center; }
 
 @media (hover: hover) and (pointer: fine) {
-  .match-card.done:hover { border-color: #2f472f; }
+  .match-card.done:hover { border-color: #2f4a52; }
   .mc-edit:hover { color: var(--text); border-color: var(--green-dim); background: var(--green-glow); }
   .mc-confirm:not(.ready):hover { color: var(--text-muted); }
 }
@@ -134,7 +134,7 @@
 /* Соединительные линии между раундами. */
 .bracket-tree .round-col:not(.last) .match-wrapper::after,
 .bracket-tree .round-col:not(.first) .match-wrapper::before {
-  content: ''; position: absolute; top: 50%; width: 14px; height: 1px; background: #2a3f2a;
+  content: ''; position: absolute; top: 50%; width: 14px; height: 1px; background: #26383b;
 }
 .bracket-tree .round-col:not(.last) .match-wrapper::after { right: -14px; }
 .bracket-tree .round-col:not(.first) .match-wrapper::before { left: -14px; }
@@ -143,13 +143,13 @@
 .bracket-card {
   position: relative; overflow: hidden; width: 100%;
   border-radius: 14px; border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent 50%), #101a11;
+  background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent 50%), #0e1618;
   transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
 .bracket-card.open {
-  border-color: rgba(34,197,94,0.45);
-  background: radial-gradient(120% 100% at 0% 0%, rgba(34,197,94,0.10), transparent 60%), #101a11;
-  box-shadow: 0 12px 28px -18px rgba(34,197,94,0.7);
+  border-color: rgba(212,245,60,0.45);
+  background: radial-gradient(120% 100% at 0% 0%, rgba(212,245,60,0.10), transparent 60%), #0e1618;
+  box-shadow: 0 12px 28px -18px rgba(212,245,60,0.7);
 }
 .bracket-card.open:focus-within { border-color: var(--green); }
 .bracket-card.bye { opacity: 0.75; }
@@ -160,7 +160,7 @@
   transition: background 200ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 .bc-row + .bc-row { border-top: 1px solid rgba(255,255,255,0.05); }
-.bc-row.win { background: linear-gradient(90deg, rgba(34,197,94,0.14), transparent 80%); }
+.bc-row.win { background: linear-gradient(90deg, rgba(212,245,60,0.14), transparent 80%); }
 .bc-row.win::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--green); }
 .bc-row.lose { opacity: 0.5; }
 .bc-row.bye .bc-name, .bc-row.tbd .bc-name { font-style: italic; font-weight: 500; color: var(--text-dim); }
@@ -171,7 +171,7 @@
 .mc-crest.small .mc-flag { font-size: 1rem; }
 .mc-crest.small.mc-initials { font-size: 0.68rem; }
 .mc-crest.empty { border-style: dashed; background: transparent; box-shadow: none; }
-.bc-row.win .mc-crest { border-color: rgba(34,197,94,0.6); }
+.bc-row.win .mc-crest { border-color: rgba(212,245,60,0.6); }
 
 .bc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .bc-name { font-weight: 700; font-size: 0.88rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -184,15 +184,15 @@
   font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums;
   color: var(--text-muted); background: rgba(0,0,0,0.3);
 }
-.bc-row.win .bc-score { color: #04110a; background: var(--green); }
+.bc-row.win .bc-score { color: #18240a; background: var(--green); }
 .bc-pen { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 0.68rem; font-weight: 700; opacity: 0.8; }
 
 .bracket-card .bc-input {
   flex-shrink: 0; width: 44px; height: 40px; padding: 0; border-radius: 11px; text-align: center;
   font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; color: var(--text);
-  background: #08100a; border: 1px solid #2a3f2a; font-variant-numeric: tabular-nums;
+  background: #081012; border: 1px solid #26383b; font-variant-numeric: tabular-nums;
 }
-.bracket-card .bc-input::placeholder { color: #3d553d; }
+.bracket-card .bc-input::placeholder { color: #3a4f53; }
 .bracket-card .bc-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
 
 .bc-confirm {
@@ -201,7 +201,7 @@
   color: var(--text-dim); background: rgba(255,255,255,0.03); border: 1px dashed var(--border);
   transition: background 200ms var(--ease-out), color 200ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.bc-confirm.ready { color: #04110a; border: 0; background: linear-gradient(135deg, #34d399 0%, var(--green) 50%, var(--green-dim) 100%); box-shadow: 0 8px 20px -10px rgba(34,197,94,0.8); }
+.bc-confirm.ready { color: #18240a; border: 0; background: linear-gradient(135deg, #e0fb5c 0%, var(--green) 50%, var(--green-dim) 100%); box-shadow: 0 8px 20px -10px rgba(212,245,60,0.8); }
 .bc-confirm:active { transform: scale(0.98); }
 .bc-edit {
   display: block; width: 100%; min-height: 34px; cursor: pointer; font: inherit; font-size: 0.72rem; font-weight: 600;
@@ -211,7 +211,7 @@
 .bracket-card .match-error { padding: 2px 12px 4px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .bracket-card.done:hover { border-color: #2f472f; }
+  .bracket-card.done:hover { border-color: #2f4a52; }
   .bc-edit:hover { color: var(--text); background: var(--green-glow); }
 }
 @media (max-width: 600px) {
@@ -235,7 +235,7 @@
 
 /* Сыгранный */
 .match-card.done {
-  background: #0c130d;
+  background: #0b1214;
   border-color: rgba(255,255,255,0.05);
   box-shadow: none;
 }
@@ -247,31 +247,31 @@
 
 /* Предстоящий */
 .match-card.open, .match-card.pending {
-  border-color: rgba(34,197,94,0.55);
+  border-color: rgba(212,245,60,0.55);
   background:
-    radial-gradient(90% 70% at 50% 0%, rgba(34,197,94,0.16), transparent 65%),
-    repeating-linear-gradient(90deg, transparent 0 39px, rgba(34,197,94,0.035) 39px 40px),
-    #111d12;
-  box-shadow: 0 0 0 1px rgba(34,197,94,0.12) inset, 0 14px 34px -18px rgba(34,197,94,0.75);
+    radial-gradient(90% 70% at 50% 0%, rgba(212,245,60,0.16), transparent 65%),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(212,245,60,0.035) 39px 40px),
+    #101a1c;
+  box-shadow: 0 0 0 1px rgba(212,245,60,0.12) inset, 0 14px 34px -18px rgba(212,245,60,0.75);
 }
-.match-card.open::before { background: linear-gradient(180deg, transparent, rgba(34,197,94,0.22) 30%, rgba(34,197,94,0.22) 70%, transparent); }
-.match-card.open::after { border-color: rgba(34,197,94,0.22); }
+.match-card.open::before { background: linear-gradient(180deg, transparent, rgba(212,245,60,0.22) 30%, rgba(212,245,60,0.22) 70%, transparent); }
+.match-card.open::after { border-color: rgba(212,245,60,0.22); }
 .match-card.open .mc-status, .match-card.pending .mc-status {
-  color: #04110a; background: var(--green); box-shadow: 0 4px 14px -4px rgba(34,197,94,0.7);
+  color: #18240a; background: var(--green); box-shadow: 0 4px 14px -4px rgba(212,245,60,0.7);
 }
 .match-card.open .mc-name { color: #fff; }
-.match-card.open .mc-crest { border-color: rgba(34,197,94,0.35); }
+.match-card.open .mc-crest { border-color: rgba(212,245,60,0.35); }
 
 /* Плей-офф */
 .bc-status {
   display: flex; align-items: center; gap: 6px; padding: 6px 12px 0;
   font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green);
 }
-.bracket-card.done:not(.bye) { background: #0c130d; border-color: rgba(255,255,255,0.05); }
+.bracket-card.done:not(.bye) { background: #0b1214; border-color: rgba(255,255,255,0.05); }
 .bracket-card.done .bc-row.lose .mc-crest { filter: grayscale(0.7); }
 .bracket-card.open {
-  border-color: rgba(34,197,94,0.55);
-  box-shadow: 0 0 0 1px rgba(34,197,94,0.12) inset, 0 14px 30px -18px rgba(34,197,94,0.75);
+  border-color: rgba(212,245,60,0.55);
+  box-shadow: 0 0 0 1px rgba(212,245,60,0.12) inset, 0 14px 30px -18px rgba(212,245,60,0.75);
 }
 
 @media (prefers-reduced-motion: reduce) {

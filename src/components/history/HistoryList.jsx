@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { listHistory, reopenFinishedTournament } from '../../services/tournaments.js';
 import { computeTournamentResult } from '../../utils/computeStats.js';
 import { buildLadderRanking } from '../../utils/ladder.js';
@@ -8,11 +9,14 @@ import { SPORT_CONFIG, getSportConfig, FOOTBALL } from '../../utils/sportConfig.
 import HistoryModal from './HistoryModal.jsx';
 import RecordsGrid from './RecordsGrid.jsx';
 import PlayerComparison from './PlayerComparison.jsx';
+import { comparisonPlayers } from '../../utils/headToHead.js';
 import { computeRecords } from '../../utils/records.js';
 import { getTournamentWinner } from '../../utils/tournamentWinner.js';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
 import ConfirmDeleteModal from '../ConfirmDeleteModal.jsx';
 import PageHead from '../PageHead.jsx';
+import Select from '../ui/Select.jsx';
+import { PlayerLink, playerPath } from './PlayerPage.jsx';
 import { getSportTheme } from '../../utils/sportTheme.js';
 
 const FORMAT_LABEL = { playoff: '🏆 Плей-офф', group: '📊 Групповой', 'group+playoff': '📊→🏆 Группы+ПО', league: '🏅 Лига' };
@@ -197,7 +201,10 @@ export default function HistoryList() {
   const [openEntry, setOpenEntry] = useState(null);
   const [reopenEntry, setReopenEntry] = useState(null);
   const [page, setPage] = useState(1);
-  const [sportFilter, setSportFilter] = useState(FOOTBALL);
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const sportFilter = SPORT_CONFIG[params.get('sport')] ? params.get('sport') : FOOTBALL;
+  const setSportFilter = sport => setParams({ sport }, { replace: true });
   const [period, setPeriod] = useState('all');
   const [playerCount, setPlayerCount] = useState('all');
   const [teamSort, setTeamSort] = useState(DEFAULT_TEAM_SORT);
@@ -260,6 +267,29 @@ export default function HistoryList() {
   const totalPages = Math.max(1, Math.ceil(listDesc.length / PAGE_SIZE));
   const pageItems = listDesc.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const periodOptions = [
+    { value: 'all', label: 'Всё время' },
+    ...(years.length ? [{ group: 'Год', options: years.map(y => ({ value: `year:${y}`, label: String(y) })) }] : []),
+    ...(months.length ? [{ group: 'Месяц', options: months.map(m => ({ value: `month:${m}`, label: monthLabel(m) })) }] : []),
+  ];
+  const playerCountOptions = [
+    { value: 'all', label: 'Любое количество игроков' },
+    ...playerCounts.map(count => ({ value: String(count), label: pluralPlayers(count) })),
+  ];
+  const nameCell = name => <PlayerLink name={name} sport={sportFilter} />;
+  // Вся строка ведёт на страницу игрока; клик по самой ссылке обрабатывает она.
+  const rowLink = name => ({
+    className: 'row-link',
+    tabIndex: 0,
+    title: `Матчи игрока ${name}`,
+    onClick: event => { if (!event.target.closest('a, button')) navigate(playerPath(name, sportFilter)); },
+    onKeyDown: event => { if (event.key === 'Enter' && event.target === event.currentTarget) navigate(playerPath(name, sportFilter)); },
+  });
+  const knownPlayers = new Set([
+    ...comparisonPlayers(periodHistory),
+    ...(isAmericano ? sortedStats.flatMap(s => s.members) : sortedStats.map(([name]) => name)),
+  ]);
+
   return (
     <>
     <PageHead
@@ -286,44 +316,19 @@ export default function HistoryList() {
       </div>
 
       <div className="history-filters">
-      {sportFilter === FOOTBALL && (
-        <select
-          aria-label="Количество игроков"
-          value={playerCount}
-          onChange={e => setPlayerCount(e.target.value)}
-        >
-          <option value="all">Любое количество игроков</option>
-          {playerCounts.map(count => <option key={count} value={count}>{pluralPlayers(count)}</option>)}
-        </select>
-      )}
-      {(years.length > 0 || months.length > 0) && (
-        <select
-          aria-label="Период"
-          value={period}
-          onChange={e => setPeriod(e.target.value)}
-        >
-          <option value="all">Всё время</option>
-          {years.length > 0 && (
-            <optgroup label="Год">
-              {years.map(y => <option key={y} value={`year:${y}`}>{y}</option>)}
-            </optgroup>
-          )}
-          {months.length > 0 && (
-            <optgroup label="Месяц">
-              {months.map(m => <option key={m} value={`month:${m}`}>{monthLabel(m)}</option>)}
-            </optgroup>
-          )}
-        </select>
-      )}
+        {sportFilter === FOOTBALL && (
+          <Select ariaLabel="Количество игроков" value={playerCount} onChange={setPlayerCount} options={playerCountOptions} />
+        )}
+        {(years.length > 0 || months.length > 0) && (
+          <Select ariaLabel="Период" value={period} onChange={setPeriod} options={periodOptions} />
+        )}
       </div>
-
-      {sportFilter === FOOTBALL && <PlayerComparison history={periodHistory} availableHistory={sportHistory} />}
 
       {!periodHistory.length ? (
         <div className="vo-empty"><div className="vo-empty-icon" aria-hidden="true">🔎</div><div className="vo-empty-text">Нет завершённых турниров по выбранным фильтрам.</div></div>
       ) : (
         <>
-          <RecordsGrid records={records} />
+          {!isTurnik && <p className="history-table-hint">Нажмите на строку игрока, чтобы открыть его матчи и чемпионства.</p>}
 
           {isTurnik && sortedStats.length > 0 && (
             <div className="table-scroll">
@@ -363,7 +368,7 @@ export default function HistoryList() {
                   const diff = s.pf - s.pa;
                   return (
                     <tr key={s.members.join('&')}>
-                      <td>{s.members.join(' / ')}</td>
+                      <td>{s.members.map((member, i) => <React.Fragment key={member}>{i > 0 && ' / '}{nameCell(member)}</React.Fragment>)}</td>
                       <td>{s.played}</td>
                       <td className="td-green">{s.w}</td>
                       {cfg.hasDraws && <td>{s.d}</td>}
@@ -397,11 +402,11 @@ export default function HistoryList() {
               </thead>
               <tbody>
                 {sortTeamStats(sortedStats, teamSort).map(([name, s]) => (
-                  <tr key={name}>
+                  <tr key={name} {...rowLink(name)}>
                     <td>
                       {topScorers.has(s) ? '👟 ' : ''}
                       {topAssists > 0 && s.assists === topAssists ? '🅰️ ' : ''}
-                      {name}
+                      {nameCell(name)}
                     </td>
                     <td className="td-gold"><b>{matchPoints(s)}</b></td>
                     <td>{s.played}</td>
@@ -437,8 +442,8 @@ export default function HistoryList() {
                     ? `Чемпионские команды:\n${s.championships.map(({ club, tournament }) => `${club} — ${tournament}`).join('\n')}`
                     : undefined;
                   return (
-                    <tr key={name}>
-                      <td>{isChamp ? '👑 ' : ''}{name}</td>
+                    <tr key={name} {...rowLink(name)}>
+                      <td>{isChamp ? '👑 ' : ''}{nameCell(name)}</td>
                       <td className="td-gold" title={championshipsTooltip}>{s.trophies}</td>
                       <td>{s.played}</td>
                       <td className="td-green">{s.wins}</td>
@@ -454,54 +459,84 @@ export default function HistoryList() {
             </table>
             </div>
           )}
-
-          <div className="history-list">
-            {pageItems.map(entry => {
-              const winner = getTournamentWinner(entry);
-              return (
-                <div className="history-item" key={entry.id}>
-                  <div>
-                    <div className="history-item-name">{entry.name || 'Турнир'}</div>
-                    <div className="history-item-meta">
-                      {entry.date} · {(entry.players || []).length} {cfg.unitNoun} · {metaLabel(entry, cfg)}
-                    </div>
-                  </div>
-                  <div className="history-item-actions">
-                    <div className="history-item-winner">{winner ? `${winner === DRAW_LABEL ? '🤝' : '🏆'} ${winner}` : '—'}</div>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpenEntry(entry)}>{isTeamMatchLog ? '📊 Матч' : '📊 Сетка'}</button>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReopenEntry(entry)}>↩️ Вернуть</button>
-                    <DeleteTournamentButton tournament={entry} label="Удалить" className="btn btn-ghost-danger btn-sm" onDeleted={() => {
-                      setHistory(prev => prev.filter(item => item.id !== entry.id));
-                      setOpenEntry(prev => prev?.id === entry.id ? null : prev);
-                    }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {totalPages > 1 && (
-            <div className="history-pagination">
-              <button className="btn btn-reset" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Назад</button>
-              <span>Страница {page} из {totalPages}</span>
-              <button className="btn btn-reset" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Вперёд →</button>
-            </div>
-          )}
         </>
       )}
-
-      {openEntry && <HistoryModal entry={openEntry} onClose={() => setOpenEntry(null)} />}
-      {reopenEntry && (
-        <ConfirmDeleteModal
-          tone="primary"
-          title={`Вернуть «${reopenEntry.name || 'Турнир'}» в работу?`}
-          description="Пометка «завершён» будет снята — можно будет исправить любой матч."
-          confirmLabel="Вернуть"
-          onConfirm={() => handleReopen(reopenEntry)}
-          onClose={() => setReopenEntry(null)}
-        />
-      )}
     </div>
+
+    {periodHistory.length > 0 && records.length > 0 && (
+      <HistorySection icon="🏅" title="Рекорды" hint={`${records.length} рекордов`}>
+        <RecordsGrid records={records} sport={sportFilter} players={knownPlayers} />
+      </HistorySection>
+    )}
+
+    {sportFilter === FOOTBALL && (
+      <HistorySection icon="⚔️" title="Личные встречи" hint="Сравнение двух игроков">
+        <PlayerComparison history={periodHistory} availableHistory={sportHistory} sport={sportFilter} />
+      </HistorySection>
+    )}
+
+    {periodHistory.length > 0 && (
+      <HistorySection icon="🗂️" title={isTeamMatchLog ? 'Сыгранные матчи' : 'Завершённые турниры'} hint={`Всего: ${periodHistory.length}`}>
+        <div className="history-list">
+          {pageItems.map(entry => {
+            const winner = getTournamentWinner(entry);
+            return (
+              <div className="history-item" key={entry.id}>
+                <div>
+                  <div className="history-item-name">{entry.name || 'Турнир'}</div>
+                  <div className="history-item-meta">
+                    {entry.date} · {(entry.players || []).length} {cfg.unitNoun} · {metaLabel(entry, cfg)}
+                  </div>
+                </div>
+                <div className="history-item-actions">
+                  <div className="history-item-winner">{winner ? `${winner === DRAW_LABEL ? '🤝' : '🏆'} ${winner}` : '—'}</div>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpenEntry(entry)}>{isTeamMatchLog ? '📊 Матч' : '📊 Сетка'}</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReopenEntry(entry)}>↩️ Вернуть</button>
+                  <DeleteTournamentButton tournament={entry} label="Удалить" className="btn btn-ghost-danger btn-sm" onDeleted={() => {
+                    setHistory(prev => prev.filter(item => item.id !== entry.id));
+                    setOpenEntry(prev => prev?.id === entry.id ? null : prev);
+                  }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {totalPages > 1 && (
+          <div className="history-pagination">
+            <button className="btn btn-reset btn-sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Назад</button>
+            <span>Страница {page} из {totalPages}</span>
+            <button className="btn btn-reset btn-sm" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Вперёд →</button>
+          </div>
+        )}
+      </HistorySection>
+    )}
+
+    {openEntry && <HistoryModal entry={openEntry} onClose={() => setOpenEntry(null)} />}
+    {reopenEntry && (
+      <ConfirmDeleteModal
+        tone="primary"
+        title={`Вернуть «${reopenEntry.name || 'Турнир'}» в работу?`}
+        description="Пометка «завершён» будет снята — можно будет исправить любой матч."
+        confirmLabel="Вернуть"
+        onConfirm={() => handleReopen(reopenEntry)}
+        onClose={() => setReopenEntry(null)}
+      />
+    )}
     </>
+  );
+}
+
+// Раскрывающаяся стеклянная карточка — как «Управление турниром».
+function HistorySection({ icon, title, hint, children }) {
+  return (
+    <details className="manage-panel gl-card history-section">
+      <summary>
+        <span className="gl-ico" aria-hidden="true">{icon}</span>
+        <span className="manage-panel-title">{title}</span>
+        {hint && <span className="manage-panel-hint">{hint}</span>}
+      </summary>
+      <div className="manage-panel-body">{children}</div>
+    </details>
   );
 }

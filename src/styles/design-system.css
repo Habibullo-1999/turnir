@@ -1,0 +1,270 @@
+/* ═══════════════════════════════════════════════════════════════
+   Дизайн-система по странице матчей лиги (league.css):
+   тёмный сине-зелёный фон с лучами, стеклянные блоки, лаймовый
+   акцент, заголовки капсом, «таблеточные» кнопки и вкладки.
+   Подключается последней и приводит к ней все остальные страницы.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Основа */
+  --bg: #0a1215;
+  --surface: rgba(0,0,0,0.28);
+  --card: rgba(14,22,24,0.72);
+  --border: rgba(255,255,255,0.1);
+  --text: var(--lg-text);
+  --text-muted: #a7b2b3;
+  --text-dim: #8d9a9b;
+
+  /* Акцент: бывший зелёный теперь лаймовый, как на табло */
+  --green: var(--lime);
+  --green-dim: #b5d42f;
+  --green-2: #e0fb5c;
+  --green-glow: rgba(212,245,60,0.14);
+  --lime-nav: var(--lime);
+  --on-accent: #18240a;
+
+  /* Шрифты */
+  --font-display: var(--lg-sans);
+
+  --radius: 22px;
+  --radius-sm: 14px;
+
+  --ds-glass:
+    linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025)),
+    rgba(12,20,22,0.55);
+  --ds-glass-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 24px 48px -32px rgba(0,0,0,0.9);
+  --ds-chip: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.05)), #1b2627;
+}
+
+/* ───── Фон и типографика ───── */
+body,
+body:has(.league-stage) {
+  background: url('../assets/matches-bg.webp') center / cover no-repeat fixed, var(--bg);
+  font-family: var(--lg-sans);
+  color: var(--lg-text);
+}
+::selection { background: rgba(212,245,60,0.3); color: #fff; }
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--lime); }
+
+/* Логотип остаётся фирменным шрифтом, остальное — системный sans. */
+header h1 { font-family: 'Unbounded', var(--lg-sans); }
+
+/* ───── Стеклянные карточки ───── */
+.card,
+.manage-panel,
+.save-item,
+.history-item,
+.stat-card,
+.home-sport-card,
+.page-head,
+.home-hero,
+.vo-hero {
+  background: var(--ds-glass);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--ds-glass-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.card { border-radius: 22px; }
+.manage-panel-body > .card { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* Заголовки блоков — как «ЛИГА»: капс, 800, без зелёной точки. */
+.card-title,
+.group-name,
+.section-label,
+.home-section-title,
+.setup-step-head,
+.bracket-title,
+.manage-panel > summary,
+.penalty-modal-title,
+.history-modal-title,
+.vo-empty-title {
+  font-family: var(--lg-sans);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--lg-text);
+}
+.card-title, .group-name { font-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.1rem); }
+.card-title::before, .group-name::before { content: none; }
+
+/* Заголовок страницы: стекло + мягкое свечение акцента вида спорта. */
+.page-head {
+  background:
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--accent, var(--lime)) 16%, transparent) 0%, transparent 55%),
+    var(--ds-glass);
+}
+.page-head-title, .home-title, .vo-hero-name, .winner-name {
+  font-family: var(--lg-sans); font-weight: 800; text-transform: uppercase; letter-spacing: 0;
+}
+.page-head-icon, .save-item-icon, .home-sport-icon, .home-continue-icon {
+  background: #1c2a2b; border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.page-head-eyebrow, .home-eyebrow { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; font-weight: 600; color: var(--lg-muted); }
+
+/* Главная */
+.home-hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(212,245,60,0.10) 0%, transparent 55%),
+    var(--ds-glass);
+}
+.home-hero::after { border-color: rgba(255,255,255,0.06); box-shadow: 0 0 0 60px rgba(255,255,255,0.015); }
+.home-title span { background: none; color: var(--lime); -webkit-text-fill-color: var(--lime); }
+.home-stat { background: rgba(0,0,0,0.28); border-color: var(--lg-border); }
+.home-stat strong { font-family: var(--lg-digits); font-weight: 900; color: var(--lime); }
+.home-sport-card {
+  background:
+    radial-gradient(70% 90% at 100% 100%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    var(--ds-glass);
+}
+.home-continue-card {
+  background:
+    radial-gradient(60% 110% at 0% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
+    var(--ds-glass), rgba(14,22,24,0.88);
+  border: 1px solid var(--lg-border);
+  border-radius: 22px;
+  box-shadow: var(--ds-glass-shadow);
+}
+.home-continue-cta { border-radius: 999px; color: var(--on-accent); background: var(--lime); }
+.home-section-link { color: var(--lime); }
+
+/* ───── Кнопки: таблетки ───── */
+.btn { border-radius: 999px; font-family: var(--lg-sans); font-weight: 600; }
+.btn-sm { border-radius: 999px; }
+.btn-primary {
+  color: var(--on-accent); background: var(--lime); border: 0; border-radius: 999px;
+  box-shadow: 0 8px 20px -10px rgba(212,245,60,0.55);
+}
+.btn-primary:hover { background: #e0fb5c; box-shadow: 0 10px 24px -10px rgba(212,245,60,0.7); }
+.btn-secondary,
+.btn-reset,
+.btn-export,
+.btn-import,
+.vo-refresh-btn,
+.pause-btn {
+  color: var(--lg-text); background: var(--ds-chip);
+  border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+  border-radius: 999px;
+}
+.btn-secondary:hover, .btn-reset:hover, .btn-export:hover, .btn-import:hover { background-color: #233132; border-color: rgba(255,255,255,0.18); color: #fff; }
+.btn-ghost-danger, .participant-remove-btn { border-radius: 999px; }
+.btn-pass { color: var(--lime); background: rgba(212,245,60,0.1); border-color: rgba(212,245,60,0.35); }
+.add-row-btn { border-radius: 999px; color: var(--lime); background: rgba(212,245,60,0.05); border-color: rgba(212,245,60,0.3); }
+
+/* Переключатели формата / фильтры — как вкладки «Предстоящие / Сыгранные». */
+.format-btn {
+  border-radius: 999px; color: #7f8b8c; background: rgba(255,255,255,0.035); border: 1px solid var(--lg-border);
+  font-family: var(--lg-sans); font-weight: 500;
+}
+.format-btn:hover { color: #c3cccd; }
+.format-btn.active {
+  color: var(--lime); background: var(--ds-chip); border-color: rgba(255,255,255,0.14);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+}
+
+/* Чипы */
+.tag, button.tag { background: rgba(255,255,255,0.035); border-color: var(--lg-border); color: #c3cccd; }
+button.tag:hover { border-color: rgba(212,245,60,0.4); background: rgba(212,245,60,0.08); }
+button.tag.added { color: var(--lime); border-color: rgba(212,245,60,0.45); background: rgba(212,245,60,0.1); }
+.player-count { color: var(--lime); background: rgba(212,245,60,0.1); }
+.setup-step-no { color: var(--on-accent); background: var(--lime); font-family: var(--lg-digits); font-weight: 900; }
+
+/* ───── Поля ввода ───── */
+input[type="text"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="date"], textarea, select,
+.participant-row .p-name, .p-club, .tml-text-input, .tml-team-name-input, .share-url {
+  background: rgba(0,0,0,0.28); border: 1px solid var(--lg-border); border-radius: 14px; color: var(--lg-text);
+}
+:is(input, textarea, select, .p-name, .p-club):focus {
+  border-color: rgba(212,245,60,0.5); box-shadow: 0 0 0 3px rgba(212,245,60,0.12);
+}
+input::placeholder, textarea::placeholder { color: #6d7878; }
+select option { background: #121c1e; color: var(--lg-text); }
+.club-dropdown { background: #121c1e; border-color: var(--lg-border); border-radius: 14px; box-shadow: 0 20px 40px -20px rgba(0,0,0,0.9); }
+
+/* ───── Таблицы — как таблица лиги ───── */
+.standings-table, .stats-table { font-family: var(--lg-sans); border-collapse: separate; border-spacing: 0; }
+.standings-table th, .stats-table th {
+  background: rgba(255,255,255,0.075); color: #a7b2b3; font-weight: 500; text-transform: none; letter-spacing: 0; border: 0;
+}
+.standings-table th:first-child, .stats-table th:first-child { border-radius: 10px 0 0 10px; }
+.standings-table th:last-child, .stats-table th:last-child { border-radius: 0 10px 10px 0; }
+.standings-table td, .stats-table td { color: #c3cccd; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.standings-table tr:first-child td:first-child { color: var(--gold); }
+.table-scroll { border-radius: 14px; }
+
+/* ───── Сетка плей-офф и матчи групп ───── */
+.round-label, .group-tour-label {
+  color: #d9e0df; background: #1c2a2b; border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 999px; font-weight: 500; letter-spacing: 0.02em;
+}
+.match-slot, .group-match {
+  background: var(--ds-glass), rgba(14,22,24,0.88); border: 1px solid var(--lg-border);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.07) inset, 0 18px 36px -26px rgba(0,0,0,0.95);
+}
+.match-slot.active { border-color: rgba(212,245,60,0.35); }
+.gm-result, .tml-big-score { font-family: var(--lg-digits); font-weight: 900; }
+.team-score-input, .gm-score-input {
+  background: rgba(38,62,66,0.62); border: 0; color: var(--lime);
+  font-family: var(--lg-digits); font-weight: 900;
+}
+.confirm-btn, .gm-confirm { color: var(--on-accent); background: var(--lime); border-radius: 999px; }
+.confirm-btn:active, .gm-confirm:active { background: #b5d42f; }
+
+/* Карточка матча (группы/плей-офф) — стекло табло. */
+.match-card {
+  border-color: var(--lg-border);
+  background: var(--ds-glass), rgba(14,22,24,0.88);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.07) inset, 0 18px 36px -26px rgba(0,0,0,0.95);
+  border-radius: 24px;
+}
+.match-card.open, .match-card.pending {
+  border-color: rgba(212,245,60,0.35);
+  background: radial-gradient(90% 70% at 50% 0%, rgba(212,245,60,0.08), transparent 65%), var(--ds-glass), rgba(14,22,24,0.88);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.07) inset, 0 18px 36px -26px rgba(0,0,0,0.95);
+}
+
+/* ───── Реальный футбол ───── */
+.tml-team-panel { background: rgba(0,0,0,0.22); border-color: var(--lg-border); border-radius: 18px; }
+.tml-team-panel.winner { border-color: rgba(212,245,60,0.35); background: rgba(212,245,60,0.05); }
+.tml-big-score { color: var(--slate); }
+.tml-big-score.tml-win { color: var(--lime); }
+.tml-goal-ctl button, .tml-roster-btn { background: #1c2a2b; border-color: rgba(255,255,255,0.12); border-radius: 999px; }
+.tml-goal-ctl button { color: var(--lime); }
+.tml-scorer { background: rgba(0,0,0,0.25); border-color: rgba(212,245,60,0.3); color: var(--lime); }
+.tml-attributed { color: var(--lime); border-top-color: rgba(255,255,255,0.06); }
+.tml-attributed.warn { color: var(--lucky); }
+
+/* ───── Модальные окна ───── */
+.penalty-modal-overlay, .history-modal-overlay { background: rgba(5,9,10,0.75); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.penalty-modal-card, .confirm-delete-dialog {
+  background: var(--ds-glass), rgba(14,22,24,0.96); border: 1px solid var(--lg-border);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.85);
+}
+.confirm-delete-dialog::backdrop { background: rgba(5,9,10,0.75); }
+.history-modal-section-label { color: var(--lime); }
+
+/* ───── Разное ───── */
+.save-indicator { background: rgba(255,255,255,0.035); border-color: var(--lg-border); }
+.save-indicator.saved { color: var(--lime); }
+.save-indicator .spinner-sm { border-top-color: var(--lime); }
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 100%); background-size: 200% 100%; }
+.danger-zone { border-radius: 16px; }
+.page-head-status { color: var(--lime); background: rgba(212,245,60,0.12); }
+.page-head-status.finished { color: var(--gold); background: rgba(233,210,122,0.12); }
+#winner-section {
+  background: radial-gradient(60% 80% at 50% 0%, rgba(233,210,122,0.16), transparent 70%), var(--ds-glass);
+  border-color: rgba(233,210,122,0.3);
+}
+.winner-name { background: linear-gradient(135deg, var(--gold), #f5e3a0, var(--lime)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.vo-refresh-bar-fill { background: var(--lime); }
+.back-link { color: var(--lg-muted); }
+.back-link:hover { color: var(--lg-text); background: rgba(255,255,255,0.05); }
+.setup-step { border-bottom-color: rgba(255,255,255,0.06); }
+.setup-rules { background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.06); }
+
+@media (max-width: 600px) {
+  .setup-submit { background: linear-gradient(180deg, transparent, rgba(10,18,21,0.95) 35%); }
+}
+.setup-step-head .player-count { text-transform: none; letter-spacing: 0; font-weight: 700; }
+.group-tour-label { display: block; width: fit-content; margin-inline: auto; padding: 4px 13px; text-transform: uppercase; }

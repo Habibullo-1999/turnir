@@ -29,12 +29,12 @@
 
 /* Hover из старых стилей срабатывал и на телефоне после тапа — гасим. */
 @media (hover: none) {
-  .btn-primary:hover { box-shadow: 0 8px 24px -10px rgba(34,197,94,0.7); }
+  .btn-primary:hover { box-shadow: 0 8px 24px -10px rgba(212,245,60,0.7); }
   .btn-secondary:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
   .btn-reset:hover { border-color: var(--border); color: var(--text-muted); }
   .p-remove:hover { border-color: var(--border); color: var(--text-dim); }
   .format-btn:hover { border-color: var(--border); color: var(--text-muted); }
-  .pause-btn:hover { background: rgba(34,197,94,0.08); }
+  .pause-btn:hover { background: rgba(212,245,60,0.08); }
 }
 
 /* ───── Навигация: индикатор скользит, а не перепрыгивает ───── */
@@ -110,8 +110,8 @@
   100% { transform: scale(1); opacity: 1; filter: blur(0); }
 }
 @keyframes crest-ring {
-  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
-  100% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+  0% { box-shadow: 0 0 0 0 rgba(212,245,60,0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(212,245,60,0); }
 }
 /* Кнопка подтверждения: текст сменяется через лёгкое размытие. */
 .mc-confirm, .bc-confirm { display: grid; place-items: center; }

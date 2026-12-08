@@ -22,7 +22,7 @@ function toCardProps(match) {
 
 // Режим 2×2 «Американо»: партнёры меняются каждый раунд (сгенерировано
 // заранее при создании турнира). В футболе зачёт парный, в теннисе — личный.
-export default function AmericanoBoard({ tournament, editable, onConfirm = () => {}, onEdit = () => {} }) {
+export default function AmericanoBoard({ tournament, editable, onConfirm = () => {}, onEdit = () => {}, focus = null }) {
   const cfg = getSportConfig(tournament.sport);
   const isFootballDoubles = tournament.sport === FOOTBALL_DOUBLES;
   const standings = isFootballDoubles ? calcFootballDoublesStandings(tournament) : calcAmericanoStandings(tournament);
@@ -34,7 +34,8 @@ export default function AmericanoBoard({ tournament, editable, onConfirm = () =>
     : `Раунд ${rIdx + 1}`);
   const card = (round, mIdx) => {
     const roundIdx = tournament.rounds.indexOf(round);
-    return (
+    const focused = focus?.kind === 'americano' && focus.r === roundIdx && focus.m === mIdx;
+    const node = (
       <MatchCard
         key={mIdx}
         variant="group"
@@ -45,6 +46,7 @@ export default function AmericanoBoard({ tournament, editable, onConfirm = () =>
         onEdit={() => onEdit(roundIdx, mIdx)}
       />
     );
+    return focused ? <div className="hm-focus" key={mIdx}>{node}</div> : node;
   };
   const tourList = rounds.map((round, rIdx) => ({
     key: tournament.rounds.indexOf(round),

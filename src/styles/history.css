@@ -1,0 +1,341 @@
+/* ═══════════════════════════════════════════════════════════════
+   История и статистика: селекты, рекорды, страница игрока.
+   Токены — из league.css / design-system.css.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ───────────── Селект ───────────── */
+.ds-select { position: relative; min-width: 200px; font-family: var(--lg-sans); }
+.ds-select-trigger {
+  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 16px;
+  border-radius: 999px; cursor: pointer; text-align: left; font: inherit; font-size: 0.9rem; font-weight: 500;
+  color: var(--lg-text); background: var(--ds-chip);
+  border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 120ms var(--ease-out);
+}
+.ds-select-trigger:active { transform: scale(0.98); }
+.ds-select-trigger:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ds-select.open .ds-select-trigger { border-color: rgba(212,245,60,0.45); }
+.ds-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-select-value.placeholder { color: #7f8b8c; }
+.ds-select-chevron { width: 16px; height: 16px; flex: none; color: var(--lg-muted); transition: transform 200ms var(--ease-out); }
+.ds-select.open .ds-select-chevron { transform: rotate(180deg); color: var(--lime); }
+.ds-select-list {
+  position: absolute; z-index: 600; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 300px; overflow-y: auto;
+  list-style: none; margin: 0; padding: 6px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)), #121c1e;
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 24px 48px -16px rgba(0,0,0,0.9);
+  scrollbar-width: thin; scrollbar-color: #2f4a52 transparent;
+  animation: ds-select-in 160ms var(--ease-out);
+  transform-origin: top center;
+}
+@keyframes ds-select-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+.ds-select-group {
+  padding: 10px 12px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lg-muted);
+}
+.ds-select-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px;
+  font-size: 0.9rem; color: #c3cccd; cursor: pointer; white-space: nowrap; user-select: none;
+}
+.ds-select-option.active { background: rgba(255,255,255,0.06); color: #fff; }
+.ds-select-option.selected { color: var(--lime); font-weight: 600; }
+.ds-select-option svg { width: 16px; height: 16px; flex: none; }
+.ds-select-option.disabled { opacity: 0.35; cursor: not-allowed; }
+
+.history-filters { gap: 10px; margin-bottom: 18px; }
+.history-filters .ds-select { min-width: 220px; }
+@media (max-width: 600px) {
+  .history-filters .ds-select { flex: 1; min-width: 0; }
+}
+
+/* ───────────── Ссылка на игрока ───────────── */
+.player-link {
+  color: inherit; text-decoration: none; font-weight: inherit; border-radius: 6px;
+  background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-position: 0 100%; background-repeat: no-repeat;
+  transition: color 160ms ease, background-size 220ms var(--ease-out);
+}
+.player-link:hover { color: var(--lime); background-size: 100% 1px; }
+.player-link:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.stats-table td .player-link { color: var(--lg-text); }
+.stats-table td .player-link:hover { color: var(--lime); }
+.history-table-hint { margin: -6px 0 12px; font-size: 0.78rem; color: var(--lg-muted); }
+
+/* ───────────── Раскрывающиеся секции ───────────── */
+#history-section { margin-bottom: 0; }
+.history-section .manage-panel-body { display: block; }
+.history-section .manage-panel-body > * + * { border-top: 0; padding-top: 0; }
+.history-section .gl-ico { font-size: 1rem; }
+.history-section .history-list { gap: 8px; }
+.history-section .history-item { background: rgba(0,0,0,0.22); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.history-section .history-pagination { margin-top: 16px; }
+
+/* ───────────── Рекорды ───────────── */
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.rc-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border-radius: 20px; border: 1px solid var(--lg-border);
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(212,245,60,0.08), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)),
+    rgba(10,18,20,0.6);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset;
+  transition: border-color 200ms ease, transform 200ms var(--ease-out);
+}
+.rc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rc-ico {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; font-size: 1.05rem;
+  background: #1c2a2b; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.rc-title { margin: 0; font-size: 0.78rem; font-weight: 600; line-height: 1.3; color: var(--lg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.rc-value { display: flex; align-items: baseline; gap: 8px; }
+.rc-value strong { font-family: var(--lg-digits); font-weight: 900; font-size: 2.4rem; line-height: 1; color: var(--lime); font-variant-numeric: tabular-nums; }
+.rc-value span { font-size: 0.9rem; font-weight: 600; color: #c3cccd; }
+.rc-holders { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-chip {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 3px 11px; border-radius: 999px; max-width: 100%;
+  font-size: 0.82rem; font-weight: 600; color: var(--lg-text); background-image: none;
+  background-color: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  overflow-wrap: anywhere;
+}
+a.rc-chip { transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease; }
+a.rc-chip::after { content: '→'; margin-left: 6px; font-size: 0.75rem; opacity: 0.5; transition: transform 160ms var(--ease-out), opacity 160ms ease; }
+a.rc-chip:hover { color: var(--lime); border-color: rgba(212,245,60,0.45); background-color: rgba(212,245,60,0.08); background-size: 0; }
+a.rc-chip:hover::after { opacity: 1; transform: translateX(2px); }
+.rc-chip.plain { font-weight: 500; color: #c3cccd; }
+.rc-chip.more { color: var(--lg-muted); }
+.rc-detail { font-size: 0.78rem; color: var(--lg-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.rc-sources { margin-top: auto; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; font-size: 0.8rem; }
+.rc-sources summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--lg-muted); font-weight: 500; padding: 2px 0;
+}
+.rc-sources summary::-webkit-details-marker { display: none; }
+.rc-sources summary::after {
+  content: ''; width: 6px; height: 6px; margin-right: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px); transition: transform 200ms var(--ease-out);
+}
+.rc-sources[open] summary::after { transform: rotate(-135deg); }
+.rc-sources summary:hover { color: var(--lg-text); }
+.rc-sources-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.rc-sources-list a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px;
+  color: #c3cccd; text-decoration: none; background: rgba(0,0,0,0.2);
+}
+.rc-sources-list a:hover { color: var(--lime); background: rgba(212,245,60,0.06); }
+.rc-sources-list small { flex: none; color: var(--lg-muted); font-size: 0.72rem; }
+@media (hover: hover) and (pointer: fine) {
+  .rc-card:hover { border-color: rgba(255,255,255,0.16); transform: translateY(-2px); }
+}
+
+/* ───────────── Личные встречи ───────────── */
+.player-comparison { padding: 0; margin: 0; border: 0; background: none; }
+.comparison-picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.comparison-picker > span { font-size: 0.75rem; color: var(--lg-muted); }
+.comparison-picker .ds-select { min-width: 0; }
+.comparison-scoreboard strong { font-family: var(--lg-digits); font-weight: 900; color: var(--lime); }
+.comparison-draws strong { color: var(--slate); }
+.comparison-table a, .comparison-meetings summary { color: var(--lime); }
+
+/* ───────────── Страница игрока ───────────── */
+.player-page { display: flex; flex-direction: column; gap: 18px; }
+.player-page > .back-link { margin: 0; }
+.player-page .history-sports { margin: 0; }
+
+.pp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 46%), 1fr)); gap: 10px; }
+.pp-tile {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 20px;
+  background: var(--ds-glass); border: 1px solid var(--lg-border); box-shadow: var(--ds-glass-shadow);
+}
+.pp-tile strong { font-family: var(--lg-digits); font-weight: 900; font-size: 2rem; line-height: 1; color: var(--lg-text); font-variant-numeric: tabular-nums; }
+.pp-tile span { font-size: 0.78rem; color: var(--lg-muted); }
+.pp-tile.lime strong { color: var(--lime); }
+.pp-tile.red strong { color: #ff4d4f; }
+.pp-tile.gold strong { color: var(--gold); }
+
+.pp-list-card { display: flex; flex-direction: column; gap: 16px; }
+.pp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pp-tabs {
+  display: flex; gap: 2px; padding: 3px; border-radius: 999px; overflow-x: auto; scrollbar-width: none;
+  background: rgba(255,255,255,0.035); border: 1px solid var(--lg-border);
+}
+.pp-tab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: transparent; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 0.9rem; font-weight: 500; color: #7f8b8c;
+  transition: color 180ms ease, background-color 180ms ease, transform 120ms var(--ease-out);
+}
+.pp-tab span { font-size: 0.75rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: inherit; }
+.pp-tab.active { color: var(--lime); background: var(--ds-chip); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset; }
+.pp-tab:active { transform: scale(0.97); }
+.pp-tab:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.pp-opponent { min-width: 200px; }
+@media (hover: hover) and (pointer: fine) { .pp-tab:not(.active):hover { color: #c3cccd; } }
+@media (max-width: 600px) {
+  .pp-tabs, .pp-opponent { width: 100%; }
+  .pp-tab { flex: 1; justify-content: center; padding: 0 10px; }
+}
+
+.pp-matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; }
+.pp-match {
+  --tone: var(--slate);
+  position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 16px 12px; border-radius: 20px; text-align: left; cursor: pointer; font: inherit; color: inherit;
+  border: 1px solid var(--lg-border);
+  background:
+    radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--tone) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)),
+    rgba(10,18,20,0.7);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset;
+  transition: border-color 200ms ease, transform 160ms var(--ease-out);
+}
+.pp-match.win { --tone: var(--lime); }
+.pp-match.loss { --tone: #ff4d4f; }
+.pp-match.draw { --tone: #9aa4ab; }
+.pp-match:active { transform: scale(0.985); }
+.pp-match:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.pp-match-badge {
+  align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.pp-match-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.pp-match-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-match-side.opp { text-align: right; }
+.pp-match-name { font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.01em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-match-side.opp .pp-match-name { color: #c3cccd; }
+.pp-match-side small { font-size: 0.75rem; color: var(--lg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-match-score {
+  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 12px; background: rgba(38,62,66,0.5);
+  font-family: var(--lg-digits); font-weight: 900; font-size: 2rem; line-height: 1; color: var(--slate); font-variant-numeric: tabular-nums;
+}
+.pp-match-score .win { color: var(--lime); }
+.pp-match-score .even { color: #dfe7e6; }
+.pp-match-score i { font-style: normal; font-size: 1.1rem; }
+.pp-match-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--lg-muted); }
+.pp-match-meta span:first-child { color: #c3cccd; font-weight: 600; }
+.pp-match-open { position: absolute; right: 16px; top: 14px; font-size: 0.75rem; font-weight: 600; color: var(--lg-muted); transition: color 160ms ease, transform 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .pp-match:hover { border-color: color-mix(in srgb, var(--tone) 45%, transparent); }
+  .pp-match:hover .pp-match-open { color: var(--lime); transform: translateX(2px); }
+}
+.pp-more { align-self: center; }
+
+/* ───────────── Окно турнира: подсветка матча и навигация ───────────── */
+.history-modal-header { position: sticky; top: -20px; z-index: 5; padding: 14px 0; margin-top: -14px;
+  background: linear-gradient(180deg, rgba(5,9,10,0.96) 70%, transparent); }
+.history-modal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hm-nav {
+  display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--lg-border);
+}
+.hm-nav-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; font: inherit; font-size: 1rem;
+  color: var(--lg-text); background: var(--ds-chip); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+  transition: transform 120ms var(--ease-out), opacity 160ms ease;
+}
+.hm-nav-btn:active:not(:disabled) { transform: scale(0.92); }
+.hm-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.hm-nav-label { padding: 0 8px; font-size: 0.8rem; font-weight: 600; color: #c3cccd; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.hm-focus { position: relative; border-radius: 26px; animation: hm-focus 1.6s var(--ease-out) both; }
+.hm-focus > .match-card, .hm-focus > .match-slot, .hm-focus > .lm-card, .hm-focus > .card, .match-wrapper.hm-focus > * {
+  border-color: rgba(212,245,60,0.7) !important;
+  box-shadow: 0 0 0 3px rgba(212,245,60,0.18), 0 0 32px -6px rgba(212,245,60,0.45) !important;
+}
+@keyframes hm-focus {
+  0%, 40% { transform: scale(1.02); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-focus { animation: none; } }
+
+.history-section > summary .manage-panel-hint { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.history-modal-header {
+  background: rgba(8,13,15,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  margin-inline: -20px; padding-inline: 20px; border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.comparison-table tbody th { background: none; border-radius: 0; color: var(--lg-muted); font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.comparison-table td:first-child { text-align: center; }
+
+/* ───────────── Кликабельные строки таблицы ───────────── */
+.stats-table tr.row-link { cursor: pointer; }
+.stats-table tr.row-link td { transition: background-color 140ms ease; }
+.stats-table tr.row-link:hover td { background: rgba(212,245,60,0.06); }
+.stats-table tr.row-link:hover td .player-link { color: var(--lime); }
+.stats-table tr.row-link:active td { background: rgba(212,245,60,0.1); }
+.stats-table tr.row-link:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.stats-table tr.row-link td:last-child { position: relative; }
+.stats-table tr.row-link:hover td:last-child::after {
+  content: '→'; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); color: var(--lime); font-size: 0.8rem;
+}
+
+/* ───────────── Чемпионства ───────────── */
+.pp-champs { display: flex; flex-direction: column; gap: 16px; }
+.pp-champs .gl-head { margin-bottom: 0; }
+.pp-champ-clubs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-champ-club {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px; border-radius: 999px;
+  background: rgba(233,210,122,0.08); border: 1px solid rgba(233,210,122,0.25); font-size: 0.88rem; font-weight: 600; color: var(--lg-text);
+}
+.pp-champ-club b { color: var(--gold); font-family: var(--lg-digits); font-weight: 900; font-size: 1rem; }
+.pp-champ-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+.pp-champ {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; cursor: pointer; text-align: left;
+  font: inherit; color: inherit; border: 1px solid rgba(233,210,122,0.18);
+  background:
+    radial-gradient(70% 120% at 0% 50%, rgba(233,210,122,0.12), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)),
+    rgba(10,18,20,0.7);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset;
+  transition: border-color 200ms ease, transform 160ms var(--ease-out);
+}
+.pp-champ:active { transform: scale(0.985); }
+.pp-champ:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pp-champ-crest { flex: none; display: grid; place-items: center; width: 56px; height: 56px; }
+.pp-champ-crest .mc-crest.large, .pp-champ-crest .mc-crest.large img { width: 52px; height: 52px; }
+.pp-champ-cup { font-size: 2rem; }
+.pp-champ-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pp-champ-club-name { font-weight: 800; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.01em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-champ-meta { font-size: 0.78rem; color: var(--lg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-champ-open { flex: none; align-self: flex-start; font-size: 0.75rem; font-weight: 600; color: var(--lg-muted); transition: color 160ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .pp-champ:hover { border-color: rgba(233,210,122,0.5); }
+  .pp-champ:hover .pp-champ-open { color: var(--gold); }
+}
+.pp-tile { min-width: 0; }
+.pp-tile strong { font-size: clamp(1.35rem, 0.9rem + 1.6vw, 2rem); white-space: nowrap; }
+.pp-tile.long strong { font-size: clamp(1.05rem, 0.7rem + 1.3vw, 1.6rem); }
+
+/* Метки клубов — фильтр чемпионств. */
+button.pp-champ-club {
+  font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms var(--ease-out), opacity 160ms ease;
+}
+button.pp-champ-club:active { transform: scale(0.96); }
+button.pp-champ-club:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.pp-champ-club.all { padding-left: 14px; }
+.pp-champ-clubs:has(.pp-champ-club.active:not(.all)) .pp-champ-club:not(.active) { opacity: 0.55; }
+button.pp-champ-club.active {
+  color: #1e1806; background: var(--gold); border-color: var(--gold);
+  box-shadow: 0 6px 18px -8px rgba(233,210,122,0.6);
+}
+button.pp-champ-club.active b { color: #1e1806; }
+@media (hover: hover) and (pointer: fine) {
+  button.pp-champ-club:not(.active):hover { opacity: 1; border-color: rgba(233,210,122,0.55); background-color: rgba(233,210,122,0.14); }
+}
+
+/* Клубы в карточке матча игрока. */
+.pp-match-side { flex-direction: row; align-items: center; gap: 10px; }
+.pp-match-side.opp { justify-content: flex-end; }
+.pp-match-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-match-side.opp .pp-match-text { align-items: flex-end; }
+.pp-match-side .mc-crest.small { flex: none; width: 34px; height: 34px; border: 0; background: transparent; box-shadow: none; }
+.pp-match-side .mc-crest.small img { width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+.pp-match-side .mc-crest.small .mc-flag { font-size: 1.4rem; }
+.pp-match-club { color: #c3cccd !important; font-weight: 500; }
+.pp-match.clubs {
+  background:
+    radial-gradient(48% 110% at 0% 55%, color-mix(in srgb, var(--c1) 26%, transparent), transparent 72%),
+    radial-gradient(48% 110% at 100% 55%, color-mix(in srgb, var(--c2) 22%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)),
+    rgba(10,18,20,0.75);
+}
