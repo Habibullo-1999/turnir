@@ -1,4 +1,4 @@
-import { shuffle } from './bracket.js';
+import { rarityWeight, weightedShuffle } from './bracket.js';
 import { FOOTBALL_DOUBLES } from './sportConfig.js';
 import { americanoReturnPairs, orderedAmericanoRounds } from './americano.js';
 
@@ -82,6 +82,17 @@ export function distributeDoublesClubs(draft, clubs, seed) {
   };
   const rounds = structuredClone(draft.rounds || []);
   const lastClub = new Map();
+  // Сколько раз игрок уже играл за каждый клуб в этом турнире: частые клубы
+  // получают меньший вес, но шанс выпасть у них остаётся.
+  const timesPlayed = new Map();
+  const remember = (player, key) => {
+    lastClub.set(player, key);
+    if (!key) return;
+    if (!timesPlayed.has(player)) timesPlayed.set(player, new Map());
+    const counts = timesPlayed.get(player);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  };
+  const pairTimesPlayed = (pair, key) => pair.reduce((sum, player) => sum + (timesPlayed.get(player)?.get(key) || 0), 0);
   const nextFixed = new Map();
   const futureClubs = [];
   // Если счёт вводили не по порядку, сохраняем клубы сыгранных матчей
@@ -103,10 +114,10 @@ export function distributeDoublesClubs(draft, clubs, seed) {
         if (match.played) {
           const key = clubKey(match[field]);
           if (key) used.add(key);
-          match[pair].forEach(player => lastClub.set(player, key));
+          match[pair].forEach(player => remember(player, key));
         } else {
           const blocked = new Set(match[pair].flatMap(player => [lastClub.get(player), futureClubs[index].get(player)]).filter(Boolean));
-          slots.push({ match, pair, field, candidates: shuffle(clubs, random).filter(club => !blocked.has(clubKey(club))) });
+          slots.push({ match, pair, field, candidates: weightedShuffle(clubs, club => rarityWeight(pairTimesPlayed(match[pair], clubKey(club))), random).filter(club => !blocked.has(clubKey(club))) });
         }
       });
     });
@@ -125,7 +136,7 @@ export function distributeDoublesClubs(draft, clubs, seed) {
       return false;
     }
     if (!assign(0)) throw new Error('Не удалось сменить клубы без повторов. Добавьте клубы в набор.');
-    slots.forEach(({ match, pair, field }) => match[pair].forEach(player => lastClub.set(player, clubKey(match[field]))));
+    slots.forEach(({ match, pair, field }) => match[pair].forEach(player => remember(player, clubKey(match[field]))));
   });
   draft.rounds = rounds;
   draft.clubPool = clubs.map(club => ({ ...club }));

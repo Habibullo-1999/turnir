@@ -11,7 +11,7 @@ export function reopenTournament(draft) {
   draft.status = 'active';
 }
 
-function finishIfComplete(draft) {
+export function finishIfComplete(draft) {
   if (draft.status === 'finished') return;
   if (!isTournamentComplete(draft)) return;
   const { winner, stats } = computeTournamentResult(draft);
