@@ -9,7 +9,7 @@ import { useTournament } from '../../context/TournamentContext.jsx';
 import { listAll } from '../../services/tournaments.js';
 import { loadTeamBalanceData } from '../../services/teamBalance.js';
 import { FOOTBALL, FOOTBALL_DOUBLES, getSportConfig } from '../../utils/sportConfig.js';
-import { assignRandomClubs, getLastClubsByPlayer } from '../../utils/randomClubAssignment.js';
+import { assignRandomClubs, getClubStatsByPlayer } from '../../utils/randomClubAssignment.js';
 import { MIN_TEAM_LOG_PLAYERS, getPreviousRealMatch, getTeams } from '../../utils/teamMatchLog.js';
 
 let rowIdCounter = 0;
@@ -62,7 +62,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
   const { startTournament } = useTournament();
   const [name, setName] = useState('');
   const [rows, setRows] = useState(() => [newRow(), newRow()]);
-  const [format, setFormat] = useState('playoff');
+  const [format, setFormat] = useState('league');
   const [clubSlots, setClubSlots] = useState([]);
   const [clubPool, setClubPool] = useState(null);
   const [tournaments, setTournaments] = useState([]);
@@ -87,7 +87,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
     setRows(Array.from({ length: minRows }, () => newRow()));
     setClubSlots([]);
     setClubPool(null);
-    setFormat(supportsDoublesLeague ? 'americano' : 'playoff');
+    setFormat('league');
   }, [sport]);
 
   const history = useMemo(() => tournaments
@@ -144,8 +144,8 @@ export default function TournamentSetupForm({ sport, onCreated }) {
 
   function distributeRandomClubs() {
     if (!canDrawClubs) return;
-    const lastClubs = getLastClubsByPlayer(history, sport, FOOTBALL);
-    const clubsByRowId = assignRandomClubs(participantRows, selectedClubs, lastClubs);
+    const clubStats = getClubStatsByPlayer(history, sport, FOOTBALL);
+    const clubsByRowId = assignRandomClubs(participantRows, selectedClubs, clubStats);
 
     if (!clubsByRowId) {
       setError('Невозможно распределить выбранные клубы без повторения команд из последнего турнира. Измените набор клубов.');
@@ -194,7 +194,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
   const stepNo = () => { step += 1; return step; };
 
   let rulesHint = null;
-  if (cfg.engine === 'bracket-group') rulesHint = 'Если участников не хватает до полной сетки, лучший проигравший займёт место BYE.';
+  if (cfg.engine === 'bracket-group' && (format === 'playoff' || format === 'group+playoff')) rulesHint = 'Если участников не хватает до полной сетки, лучший проигравший займёт место BYE.';
   if (cfg.engine === 'americano') rulesHint = `Пары формируются случайно и меняются каждый раунд.${cfg.allowUnevenTeams === false ? ' Лишние игроки отдыхают: каждый матч строго 2×2.' : ''}`;
   if (isMatch) rulesHint = 'Команды подбираются по прошлым матчам и выносливости; по возможности в каждой меняются минимум два игрока. При нечётном числе в одной команде будет на одного больше.';
 

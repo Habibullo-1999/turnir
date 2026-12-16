@@ -1,7 +1,7 @@
 import { shuffle } from './bracket.js';
 
-export function buildGroups(players) {
-  const shuffled = shuffle(players);
+export function buildGroups(players, random = Math.random) {
+  const shuffled = shuffle(players, random);
   const n = shuffled.length;
   let numGroups;
   if (n <= 5) numGroups = 1;
@@ -31,8 +31,8 @@ export function buildGroups(players) {
 // double=true: каждая пара встречается дважды (дома/выезд), как в футбольном
 // сезоне. double=false: однокруговая лига — каждая пара встречается один раз,
 // без разделения на дом/выезд (принято для тенниса).
-export function buildLeague(players, { double = true } = {}) {
-  const ps = shuffle(players);
+export function buildLeague(players, { double = true, random = Math.random } = {}) {
+  const ps = shuffle(players, random);
   const matches = [];
   if (double) {
     for (let i = 0; i < ps.length; i++) {

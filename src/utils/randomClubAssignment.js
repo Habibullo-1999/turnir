@@ -1,18 +1,18 @@
+import { rarityWeight, shuffle, weightedShuffle } from './bracket.js';
+
+// Насколько быстро «забываются» старые турниры: клуб из турнира N-лет назад
+// весит RECENCY_DECAY^N от клуба из последнего турнира.
+const RECENCY_DECAY = 0.8;
+
 function normalize(value) {
   return String(value || '').trim().toLocaleLowerCase('ru-RU');
 }
 
-function shuffle(items) {
-  const result = items.slice();
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-export function getLastClubsByPlayer(history, sport, defaultSport) {
-  const lastClubs = new Map();
+// История приходит от новых турниров к старым. Для каждого игрока собираем
+// клуб из последнего турнира (его повторять нельзя) и «частоту» каждого клуба
+// с затуханием по давности (по ней понижаем шанс, но не до нуля).
+export function getClubStatsByPlayer(history, sport, defaultSport) {
+  const stats = new Map();
 
   history
     .filter(entry => (entry.sport || defaultSport) === sport)
@@ -20,17 +20,23 @@ export function getLastClubsByPlayer(history, sport, defaultSport) {
       const meta = entry.participantMeta || entry.playerMeta || {};
       (entry.players || []).forEach(player => {
         const playerKey = normalize(player);
-        if (lastClubs.has(playerKey)) return;
-
         const metaKey = Object.keys(meta).find(key => normalize(key) === playerKey);
-        lastClubs.set(playerKey, normalize(metaKey ? meta[metaKey]?.club : ''));
+        const club = normalize(metaKey ? meta[metaKey]?.club : '');
+
+        if (!stats.has(playerKey)) stats.set(playerKey, { lastClub: club, frequency: new Map(), tournaments: 0 });
+        const playerStats = stats.get(playerKey);
+        if (club) {
+          const weight = RECENCY_DECAY ** playerStats.tournaments;
+          playerStats.frequency.set(club, (playerStats.frequency.get(club) || 0) + weight);
+        }
+        playerStats.tournaments += 1;
       });
     });
 
-  return lastClubs;
+  return stats;
 }
 
-export function assignRandomClubs(participantRows, clubs, lastClubsByPlayer) {
+export function assignRandomClubs(participantRows, clubs, clubStatsByPlayer) {
   const rowOrder = shuffle(participantRows);
   const availableClubIndexes = clubs.map((_, index) => index);
   const assignments = new Map();
@@ -39,10 +45,13 @@ export function assignRandomClubs(participantRows, clubs, lastClubsByPlayer) {
     if (rowIndex === rowOrder.length) return true;
 
     const row = rowOrder[rowIndex];
-    const previousClub = lastClubsByPlayer.get(normalize(row.name));
-    const candidates = shuffle(availableClubIndexes).filter(index => (
-      !previousClub || normalize(clubs[index]?.club) !== previousClub
-    ));
+    const playerStats = clubStatsByPlayer.get(normalize(row.name));
+    const previousClub = playerStats?.lastClub;
+    const timesDrawn = index => playerStats?.frequency.get(normalize(clubs[index]?.club)) || 0;
+    // Клуб из прошлого турнира исключаем полностью, остальные перебираем
+    // в случайном порядке, где редкие для игрока клубы чаще идут первыми.
+    const candidates = weightedShuffle(availableClubIndexes, index => rarityWeight(timesDrawn(index)))
+      .filter(index => !previousClub || normalize(clubs[index]?.club) !== previousClub);
 
     for (const clubIndex of candidates) {
       assignments.set(row.id, { ...clubs[clubIndex] });

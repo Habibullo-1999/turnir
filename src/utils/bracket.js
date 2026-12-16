@@ -17,6 +17,21 @@ export function shuffle(arr, random = Math.random) {
   return a;
 }
 
+// Взвешенное перемешивание (Efraimidis–Spirakis): элемент с весом w окажется
+// первым с вероятностью w / сумма весов. Вес любого элемента > 0, поэтому
+// у каждого всегда остаётся шанс, просто у частых — меньше.
+export function weightedShuffle(arr, getWeight, random = Math.random) {
+  return arr
+    .map(item => ({ item, key: Math.log(random() || Number.MIN_VALUE) / Math.max(getWeight(item), 1e-6) }))
+    .sort((a, b) => b.key - a.key)
+    .map(({ item }) => item);
+}
+
+// Чем чаще выпадал вариант, тем меньше вес: 0 раз → 1, 1 раз → 1/3, 2 раза → 1/5…
+export function rarityWeight(timesDrawn) {
+  return 1 / (1 + 2 * timesDrawn);
+}
+
 export function getRoundLabel(totalRounds, roundIdx) {
   const fromEnd = totalRounds - 1 - roundIdx;
   if (fromEnd === 0) return 'Финал';

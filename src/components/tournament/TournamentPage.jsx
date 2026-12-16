@@ -11,6 +11,8 @@ import TeamMatchBoard from './TeamMatchBoard.jsx';
 import AddParticipantForm from './AddParticipantForm.jsx';
 import ChangeDoublesFormat from './ChangeDoublesFormat.jsx';
 import { changeDoublesFormat } from '../../utils/changeDoublesFormat.js';
+import ChangeBracketFormat from './ChangeBracketFormat.jsx';
+import { changeBracketFormat } from '../../utils/changeBracketFormat.js';
 import ParticipantRemoval from './ParticipantRemoval.jsx';
 import SaveIndicator from '../SaveIndicator.jsx';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
@@ -327,7 +329,7 @@ export default function TournamentPage({ onHome }) {
           </span>
           <span className="manage-panel-title">Управление {isTeamMatchLog ? 'матчем' : 'турниром'}</span>
           <span className="manage-panel-hint">
-            {canManage ? (canAddParticipant ? 'участники, формат, удаление' : 'участники, удаление') : 'удаление'}
+            {canManage ? (isBracketGroup || tournament.sport === FOOTBALL_DOUBLES ? 'участники, формат, удаление' : 'участники, удаление') : 'удаление'}
           </span>
         </summary>
         <div className="manage-panel-body">
@@ -340,6 +342,17 @@ export default function TournamentPage({ onHome }) {
               mutate(draft => changeDoublesFormat(draft, format, seed));
               setPenaltyCtx(null);
               setEditCtx(null);
+            }}
+          />}
+          {editable && isBracketGroup && <ChangeBracketFormat
+            key={`bracket-format-${tournament.id}`}
+            tournament={tournament}
+            onChange={(format, seed) => {
+              changeBracketFormat(structuredClone(tournament), format, seed);
+              mutate(draft => changeBracketFormat(draft, format, seed));
+              setPenaltyCtx(null);
+              setEditCtx(null);
+              setAdvanceError(null);
             }}
           />}
           {canAddParticipant && (
