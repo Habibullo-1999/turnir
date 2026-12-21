@@ -1,11 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getSportConfig } from '../../utils/sportConfig.js';
 import { nameHue, sideColor } from '../../utils/clubColors.js';
-
-function parseScoreInput(raw) {
-  if (raw === '' || raw === undefined) return NaN;
-  return parseInt(raw, 10);
-}
+import { parseScoreInput } from '../../utils/scoreInput.js';
 
 // Shared by Bracket and GroupStage so every tournament format gets the exact
 // same manual-edit behaviour: enter score -> confirm -> shown as played ->
@@ -25,6 +21,7 @@ export default function MatchCard({
   const [s1, setS1] = useState('');
   const [s2, setS2] = useState('');
   const [error, setError] = useState(null);
+  const scoreInputs = useRef([]);
   const cfg = getSportConfig(sport);
   const clubsVisible = showClubs ?? cfg.hasClub;
 
@@ -33,6 +30,7 @@ export default function MatchCard({
   const isByeMatch = isBracket && (match.t1 === 'BYE' || match.t2 === 'BYE');
   const hasBothTeams = Boolean(match.t1 && match.t2);
   const isActive = hasBothTeams && !isDone && (!isBracket || (match.t1 !== 'BYE' && match.t2 !== 'BYE'));
+  const hasScore = s1 !== '' || s2 !== '';
 
   useEffect(() => {
     if (!isDone) { setS1(''); setS2(''); setError(null); }
@@ -56,8 +54,7 @@ export default function MatchCard({
   function handleConfirm() {
     const p1 = parseScoreInput(s1);
     const p2 = parseScoreInput(s2);
-    if (s1 === '' || s2 === '') { setError('Введите счёт обоих участников.'); return; }
-    if (![p1, p2].every(n => Number.isInteger(n) && n >= 0 && n <= 99)) { setError('Введите целый счёт от 0 до 99.'); return; }
+    if (scoreInputs.current.some(input => input?.validity.badInput) || ![p1, p2].every(Number.isInteger)) { setError('Введите целый счёт от 0 до 99.'); return; }
     if (p1 === p2) {
       if (isBracket && cfg.hasPenalty) {
         setError(null);
@@ -78,7 +75,6 @@ export default function MatchCard({
   }
 
   if (isBracket) {
-    const bothFilled = s1 !== '' && s2 !== '';
     return (
       <div className={'bracket-card' + (isDone ? ' done' : '') + (justDone ? ' just-done' : '') + (isActive && editable ? ' open' : '') + (isByeMatch ? ' bye' : '')}>
         {isActive && <div className="bc-status"><span className="mc-status-dot" aria-hidden="true" />Предстоит</div>}
@@ -111,13 +107,14 @@ export default function MatchCard({
               ) : (
                 !isBye && hasBothTeams && editable && (
                   <input
+                    ref={input => { scoreInputs.current[teamNum - 1] = input; }}
                     type="number"
                     inputMode="numeric"
                     aria-label={`Счёт: ${name}`}
                     min="0"
                     max="99"
                     className="bc-input"
-                    placeholder="–"
+                    placeholder="0"
                     value={teamNum === 1 ? s1 : s2}
                     onChange={e => (teamNum === 1 ? setS1(e.target.value) : setS2(e.target.value))}
                     onKeyDown={onEnter}
@@ -130,8 +127,8 @@ export default function MatchCard({
         {isActive && editable && (
           <>
             {error && <div className="match-error" role="alert">{error}</div>}
-            <button type="button" className={'bc-confirm' + (bothFilled ? ' ready' : '')} onClick={handleConfirm}>
-              <ConfirmLabel ready={bothFilled} s1={s1} s2={s2} />
+            <button type="button" className={'bc-confirm' + (hasScore ? ' ready' : '')} onClick={handleConfirm}>
+              <ConfirmLabel ready={hasScore} s1={s1 || '0'} s2={s2 || '0'} allowDraw={cfg.hasDraws} />
             </button>
           </>
         )}
@@ -147,7 +144,6 @@ export default function MatchCard({
   const w1 = isDone && match.score1 > match.score2;
   const w2 = isDone && match.score2 > match.score1;
   const draw = isDone && !w1 && !w2;
-  const bothFilled = s1 !== '' && s2 !== '';
   const canEnter = !isDone && editable && allowEntry;
   const meta1 = playerMeta?.[match.t1];
   const meta2 = playerMeta?.[match.t2];
@@ -159,8 +155,9 @@ export default function MatchCard({
     </div>
   );
 
-  const scoreInput = (value, setValue, name) => (
+  const scoreInput = (index, value, setValue, name) => (
     <input
+      ref={input => { scoreInputs.current[index] = input; }}
       type="number" inputMode="numeric" min="0" max="99" className="lm-digit lm-input" placeholder="0"
       aria-label={`Счёт: ${name}`} value={value} onChange={e => { setValue(e.target.value); if (error) setError(null); }} onKeyDown={onEnter}
     />
@@ -178,7 +175,7 @@ export default function MatchCard({
           <div className={'lm-score' + (canEnter ? ' entry' : '')}>
             {isDone ? (
               <span className={'lm-digit' + (w1 ? ' win' : draw ? ' even' : '')} aria-label={`Счёт ${match.score1}:${match.score2}`}>{match.score1}</span>
-            ) : canEnter ? scoreInput(s1, setS1, match.t1) : <span className="lm-digit empty">–</span>}
+            ) : canEnter ? scoreInput(0, s1, setS1, match.t1) : <span className="lm-digit empty">–</span>}
 
             {isDone ? (
               editable ? (
@@ -187,14 +184,14 @@ export default function MatchCard({
                 </button>
               ) : <span className="lm-colon">:</span>
             ) : canEnter ? (
-              <button type="button" className={'lm-btn confirm' + (bothFilled ? ' ready' : '')} onClick={handleConfirm} aria-label={bothFilled ? `Подтвердить счёт ${s1}:${s2}` : 'Подтвердить счёт'} title="Подтвердить счёт">
+              <button type="button" className={'lm-btn confirm' + (hasScore ? ' ready' : '')} onClick={handleConfirm} aria-label={`Подтвердить счёт ${s1 || '0'}:${s2 || '0'}`} title="Подтвердить счёт">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
             ) : <span className="lm-colon">:</span>}
 
             {isDone ? (
               <span className={'lm-digit' + (w2 ? ' win' : draw ? ' even' : '')}>{match.score2}</span>
-            ) : canEnter ? scoreInput(s2, setS2, match.t2) : <span className="lm-digit empty">–</span>}
+            ) : canEnter ? scoreInput(1, s2, setS2, match.t2) : <span className="lm-digit empty">–</span>}
           </div>
           <div className="lm-vs">{draw ? 'НИЧЬЯ' : 'VS'}</div>
         </div>
@@ -223,12 +220,12 @@ export function Crest({ name, meta, showClub, small = false, large = false, tiny
   );
 }
 
-// Две надписи в одной ячейке: смена «Введите счёт» ↔ «Подтвердить» идёт
+// Две надписи в одной ячейке: смена текста кнопки идёт
 // через размытие, без скачка ширины.
-function ConfirmLabel({ ready, s1, s2 }) {
+function ConfirmLabel({ ready, s1, s2, allowDraw }) {
   return (
     <>
-      <span className="confirm-label" data-hidden={ready}>Введите счёт</span>
+      <span className="confirm-label" data-hidden={ready} aria-hidden={ready}>{allowDraw ? 'Подтвердить 0 : 0 ✓' : 'Введите счёт'}</span>
       <span className="confirm-label" data-hidden={!ready} aria-hidden={!ready}>Подтвердить {s1} : {s2} ✓</span>
     </>
   );

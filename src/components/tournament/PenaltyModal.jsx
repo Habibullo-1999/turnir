@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import ConfirmDeleteModal from '../ConfirmDeleteModal.jsx';
+import { parseScoreInput } from '../../utils/scoreInput.js';
 
 export default function PenaltyModal({ ctx, onConfirm, onClose }) {
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [error, setError] = useState(null);
+  const scoreInputs = useRef([]);
 
   if (!ctx) return null;
 
@@ -14,24 +16,24 @@ export default function PenaltyModal({ ctx, onConfirm, onClose }) {
   }
 
   function handleConfirm() {
-    if (p1 === '' || p2 === '') { setError('Введите результат серии для обоих участников.'); return; }
-    const a = parseInt(p1, 10);
-    const b = parseInt(p2, 10);
-    if (Number.isNaN(a) || Number.isNaN(b)) { setError('Введите корректные числа.'); return; }
+    const a = parseScoreInput(p1);
+    const b = parseScoreInput(p2);
+    if (scoreInputs.current.some(input => input?.validity.badInput) || ![a, b].every(Number.isInteger)) { setError('Введите целый счёт от 0 до 99.'); return; }
     if (a === b) { setError('Пенальти тоже равны — введите разные числа.'); return; }
     setP1(''); setP2(''); setError(null);
     onConfirm(a, b);
   }
 
-  const field = (label, value, setValue) => (
+  const field = (index, label, value, setValue) => (
     <label className="penalty-modal-row">
       <span className="penalty-modal-name">{label}</span>
       <input
+        ref={input => { scoreInputs.current[index] = input; }}
         type="number"
         inputMode="numeric"
         min="0"
         max="99"
-        placeholder="–"
+        placeholder="0"
         value={value}
         onChange={e => setValue(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') handleConfirm(); }}
@@ -50,8 +52,8 @@ export default function PenaltyModal({ ctx, onConfirm, onClose }) {
       onClose={close}
     >
       <div className="penalty-modal-rows">
-        {field(ctx.t1, p1, setP1)}
-        {field(ctx.t2, p2, setP2)}
+        {field(0, ctx.t1, p1, setP1)}
+        {field(1, ctx.t2, p2, setP2)}
       </div>
     </ConfirmDeleteModal>
   );
