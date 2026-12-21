@@ -66,18 +66,23 @@ export default function TournamentSetupForm({ sport, onCreated }) {
   const [clubSlots, setClubSlots] = useState([]);
   const [clubPool, setClubPool] = useState(null);
   const [tournaments, setTournaments] = useState([]);
+  const [historyState, setHistoryState] = useState('loading');
+  const [historyAttempt, setHistoryAttempt] = useState(0);
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     listAll().then(list => {
-      if (!cancelled) setTournaments(list);
+      if (!cancelled) {
+        setTournaments(list);
+        setHistoryState('ready');
+      }
     }).catch(() => {
-      if (!cancelled) setTournaments([]);
+      if (!cancelled) setHistoryState('error');
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [historyAttempt]);
 
   const minRows = cfg.minParticipants
     || (cfg.engine === 'team-match-log' ? MIN_TEAM_LOG_PLAYERS : cfg.engine === 'americano' ? 3 : 2);
@@ -92,7 +97,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
 
   const history = useMemo(() => tournaments
     .filter(tournament => tournament.status === 'finished'), [tournaments]);
-  const knownPlayers = useKnownPlayers(cfg.engine === 'americano' ? tournaments : history, sport);
+  const knownPlayers = useKnownPlayers(cfg.hasClub || cfg.engine === 'americano' ? tournaments : history, sport);
   const { lastMatchPlayers, otherKnownPlayers } = useMemo(() => {
     if (cfg.engine !== 'team-match-log') {
       return { lastMatchPlayers: [], otherKnownPlayers: knownPlayers };
@@ -108,7 +113,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
   const participantRows = rows.filter(row => row.name.trim());
   const playerCount = participantRows.length;
   const selectedClubs = clubSlots.map(slot => slot.club).filter(Boolean);
-  const canDrawClubs = playerCount > 0 && selectedClubs.length >= playerCount;
+  const canDrawClubs = historyState === 'ready' && playerCount > 0 && selectedClubs.length >= playerCount;
 
   useEffect(() => {
     if (!cfg.hasClub) return;
@@ -144,7 +149,7 @@ export default function TournamentSetupForm({ sport, onCreated }) {
 
   function distributeRandomClubs() {
     if (!canDrawClubs) return;
-    const clubStats = getClubStatsByPlayer(history, sport, FOOTBALL);
+    const clubStats = getClubStatsByPlayer(tournaments, sport, FOOTBALL);
     const clubsByRowId = assignRandomClubs(participantRows, selectedClubs, clubStats);
 
     if (!clubsByRowId) {
@@ -290,6 +295,16 @@ export default function TournamentSetupForm({ sport, onCreated }) {
               </button>
             </div>
             <div className="field-hint">Клубов нужно не меньше, чем участников. Каждый получит по одному, остальные останутся в списке.</div>
+            {historyState === 'loading' && <div className="field-hint" role="status">Загрузка истории клубов…</div>}
+            {historyState === 'error' && (
+              <div className="form-error" role="alert">
+                Не удалось загрузить историю клубов.{' '}
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
+                  setHistoryState('loading');
+                  setHistoryAttempt(attempt => attempt + 1);
+                }}>Повторить</button>
+              </div>
+            )}
           </div>
         </div>
       )}

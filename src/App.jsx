@@ -72,8 +72,8 @@ function TournamentsPage() {
   const navigate = useNavigate();
   return (
     <>
-      <PageHead icon="⚡" eyebrow="Что сейчас идёт" title="Активные турниры" sub="Выберите турнир, чтобы продолжить вносить результаты." />
-      <ActiveTournamentsList onOpen={() => navigate('/tournament')} emptyText="Сейчас нет активных турниров. Создайте новый на главной." />
+      <PageHead icon="⚡" title="Незавершённые турниры" sub="Выберите турнир, чтобы продолжить вносить результаты." />
+      <ActiveTournamentsList onOpen={() => navigate('/tournament')} emptyText="Сейчас нет незавершённых турниров. Создайте новый на главной." />
     </>
   );
 }

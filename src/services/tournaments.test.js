@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteTournament, getTournament, updateTournament } from './tournaments.js';
+import { deleteTournament, getTournament, listAll, listHistory, listUnfinished, setTournamentPaused, updateTournament } from './tournaments.js';
+import { assignRandomClubs, getClubStatsByPlayer } from '../utils/randomClubAssignment.js';
 
 function response(status = 200, body = {}, etag = 'e1') {
   return { ok: status === 200, status, json: async () => body, headers: { get: () => etag } };
@@ -29,6 +30,52 @@ function fakeNode(initial) {
 }
 
 const noop = () => {};
+
+test('pausing and resuming preserve the tournament and prevent edits while paused', async t => {
+  const initial = {
+    id: 'pause-resume', status: 'active', sport: 'football',
+    players: ['A', 'B'], participantMeta: { A: { club: 'Реал' }, B: { club: 'Барса' } },
+    groups: [{ matches: [{ t1: 'A', t2: 'B', score1: 2, score2: 1, played: true }] }],
+  };
+  const node = fakeNode(initial);
+  t.mock.method(globalThis, 'fetch', (url, options) => node.fetch(url, options));
+
+  const paused = await updateTournament(initial.id, draft => setTournamentPaused(draft, true));
+  assert.deepEqual(paused, { ...initial, status: 'paused', updatedAt: paused.updatedAt });
+  await assert.rejects(updateTournament(initial.id, draft => { draft.groups = []; }), /приостановлен/);
+  assert.deepEqual(node.value, paused);
+
+  const resumed = await updateTournament(initial.id, draft => setTournamentPaused(draft, false), { allowPaused: true });
+  assert.deepEqual(resumed, { ...initial, updatedAt: resumed.updatedAt });
+  assert.deepEqual(node.value, resumed);
+});
+
+test('a pause from another device blocks a stale score update', async t => {
+  const initial = { id: 'concurrent-pause', status: 'active', scores: [] };
+  const node = fakeNode(initial);
+  t.mock.method(globalThis, 'fetch', (url, options) => node.fetch(url, options));
+  await getTournament(initial.id);
+  node.externalWrite({ ...initial, status: 'paused' });
+  await assert.rejects(updateTournament(initial.id, draft => { draft.scores.push(1); }), /приостановлен/);
+  assert.deepEqual(node.value, { ...initial, status: 'paused' });
+});
+
+test('paused tournaments stay available and their clubs count toward the next draw', async t => {
+  const finished = { id: '100', status: 'finished', players: ['A'], participantMeta: { A: { club: 'Барса' } }, updatedAt: 400 };
+  const paused = { id: '200', status: 'paused', players: ['A'], participantMeta: { A: { club: 'Реал' } } };
+  const active = { id: '300', status: 'active', players: ['B'], participantMeta: { B: { club: 'Милан' } } };
+  t.mock.method(globalThis, 'fetch', async () => response(200, { finished, paused, active }));
+
+  assert.deepEqual(await listUnfinished(), [active, paused]);
+  assert.deepEqual(await listHistory(), [finished]);
+  const stats = getClubStatsByPlayer(await listAll(), 'football', 'football');
+  assert.equal(stats.get('a').lastClub, 'реал');
+  assert.equal(stats.get('a').frequency.get('реал'), 1);
+  assert.equal(stats.get('a').frequency.get('барса'), 0.8);
+  assert.equal(stats.get('b').lastClub, 'милан');
+  const clubs = [{ club: 'Реал' }, { club: 'Барса' }];
+  assert.equal(assignRandomClubs([{ id: 1, name: 'A' }], clubs, stats).get(1).club, 'Барса');
+});
 
 test('loading repairs unplayed return clubs without writing and the next edit saves the repair', async t => {
   const first = {

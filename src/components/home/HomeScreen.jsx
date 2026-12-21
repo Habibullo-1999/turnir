@@ -75,10 +75,10 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
 
   const loading = tournaments === null;
 
-  const { active, champions, stats, perSport } = useMemo(() => {
+  const { unfinished, champions, stats, perSport } = useMemo(() => {
     const list = tournaments || [];
-    const activeList = list
-      .filter(t => t.status === 'active')
+    const unfinishedList = list
+      .filter(t => t.status === 'active' || t.status === 'paused')
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
     const finished = list
       .filter(t => t.status === 'finished')
@@ -92,17 +92,18 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
     list.forEach(t => (t.players || []).forEach(p => { if (typeof p === 'string' && p.trim()) players.add(p.trim()); }));
 
     const bySport = {};
-    [...activeList, ...finished].forEach(t => {
+    [...unfinishedList, ...finished].forEach(t => {
       const key = sportOf(t);
-      bySport[key] ||= { active: 0, lastChampion: null };
+      bySport[key] ||= { active: 0, paused: 0, lastChampion: null };
       if (t.status === 'active') bySport[key].active += 1;
+      else if (t.status === 'paused') bySport[key].paused += 1;
       else if (!bySport[key].lastChampion) bySport[key].lastChampion = safeWinner(t);
     });
 
     return {
-      active: activeList,
+      unfinished: unfinishedList,
       champions: championList,
-      stats: { active: activeList.length, finished: finished.length, players: players.size },
+      stats: { active: unfinishedList.filter(t => t.status === 'active').length, finished: finished.length, players: players.size },
       perSport: bySport,
     };
   }, [tournaments]);
@@ -154,14 +155,14 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
         </div>
       )}
 
-      {(loading || active.length > 0) && (
+      {(loading || unfinished.length > 0) && (
         <section className="home-section" aria-labelledby="home-continue">
           <div className="home-section-head">
-            <h3 id="home-continue" className="home-section-title"><span className="home-live-dot" aria-hidden="true" />Продолжить</h3>
-            {active.length > MAX_CONTINUE && <Link to="/tournaments" className="home-section-link">Все {active.length} →</Link>}
+            <h3 id="home-continue" className="home-section-title">{(loading || stats.active > 0) && <span className="home-live-dot" aria-hidden="true" />}Продолжить</h3>
+            {unfinished.length > MAX_CONTINUE && <Link to="/tournaments" className="home-section-link">Все {unfinished.length} →</Link>}
           </div>
           <div className="home-continue-grid">
-            {loading ? <SkeletonRow count={2} className="home-continue-skeleton" /> : active.slice(0, MAX_CONTINUE).map(t => {
+            {loading ? <SkeletonRow count={2} className="home-continue-skeleton" /> : unfinished.slice(0, MAX_CONTINUE).map(t => {
               const cfg = getSportConfig(t.sport);
               const accent = SPORT_THEME[sportOf(t)]?.accent || 'var(--green)';
               const opening = openingId === t.id;
@@ -178,12 +179,12 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
                   <span className={iconClass('home-continue-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
                   <span className="home-continue-body">
                     <span className="home-continue-name">{t.name || 'Без названия'}</span>
-                    <span className="home-continue-meta">{describe(t)}</span>
+                    <span className="home-continue-meta">{t.status === 'paused' && '⏸ На паузе · '}{describe(t)}</span>
                     {timeAgo(t.updatedAt || t.createdAt) && (
                       <span className="home-continue-time">Обновлён {timeAgo(t.updatedAt || t.createdAt)}</span>
                     )}
                   </span>
-                  <span className="home-continue-cta">{opening ? 'Открываем…' : 'Продолжить ▶'}</span>
+                  <span className="home-continue-cta">{opening ? 'Открываем…' : t.status === 'paused' ? 'Открыть' : 'Продолжить ▶'}</span>
                 </button>
               );
             })}
@@ -213,6 +214,8 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
                 <span className="home-sport-foot">
                   {info?.active ? (
                     <span className="home-sport-badge">● {info.active} {plural(info.active, 'идёт', 'идут', 'идут')}</span>
+                  ) : info?.paused ? (
+                    <span className="home-sport-champ">⏸ {info.paused} на паузе</span>
                   ) : info?.lastChampion ? (
                     <span className="home-sport-champ" title="Последний победитель">🏆 {info.lastChampion}</span>
                   ) : (

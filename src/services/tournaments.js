@@ -4,7 +4,7 @@ import { synchronizeDoublesReturnClubs } from '../utils/doublesClubs.js';
 // Every tournament is its own document at /tournaments/{id} from the moment
 // it's created — there is no shared "active slot" that a second tournament
 // could accidentally overwrite, and no separate "paused" table to move data
-// into/out of. status is the single source of truth: 'active' | 'finished'.
+// into/out of. status is the single source of truth: 'active' | 'paused' | 'finished'.
 
 function generateId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -43,7 +43,7 @@ export async function createTournament(payload) {
 // nobody else wrote it in the meantime; on a conflict the change is
 // re-applied on top of the newer server version. Resolves with what was
 // actually saved (including other people's changes).
-export function updateTournament(id, mutator) {
+export function updateTournament(id, mutator, { allowPaused = false } = {}) {
   return serialize(id, async () => {
     for (let attempt = 0; attempt <= MAX_CONFLICT_RETRIES; attempt++) {
       if (deletedIds.has(id)) throw new Error('Турнир уже удалён.');
@@ -53,6 +53,9 @@ export function updateTournament(id, mutator) {
         snapshots.set(id, snap);
       }
       if (!snap.data) throw new Error('Турнир удалён.');
+      if (snap.data.status === 'paused' && !allowPaused) {
+        throw new Error('Турнир приостановлен. Сначала возобновите его.');
+      }
       const draft = structuredClone(snap.data);
       synchronizeDoublesReturnClubs(draft);
       mutator(draft);
@@ -74,6 +77,13 @@ export function updateTournament(id, mutator) {
 // fixed after the fact — moves it back into the active list.
 export function reopenFinishedTournament(tournament) {
   return updateTournament(tournament.id, draft => { draft.status = 'active'; });
+}
+
+export function setTournamentPaused(draft, paused) {
+  if (draft.status !== (paused ? 'active' : 'paused')) {
+    throw new Error('Статус турнира изменился. Обновите страницу.');
+  }
+  draft.status = paused ? 'paused' : 'active';
 }
 
 export async function getTournament(id) {
@@ -99,9 +109,9 @@ function sortKey(t) {
   return t.createdAt || parseInt(t.id, 10) || 0;
 }
 
-export async function listActive() {
+export async function listUnfinished() {
   const all = await listAll();
-  return all.filter(t => t.status === 'active');
+  return all.filter(t => t.status === 'active' || t.status === 'paused');
 }
 
 export async function listHistory() {

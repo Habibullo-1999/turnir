@@ -77,8 +77,8 @@ export default function ViewOnlyPage({ id }) {
   return (
     <div>
       <div className="view-only-banner">
-        <span className="live-dot" />
-        {tournament.status === 'finished' ? 'Турнир завершён · режим просмотра' : 'LIVE · режим просмотра'}
+        {tournament.status === 'active' && <span className="live-dot" />}
+        {tournament.status === 'finished' ? 'Турнир завершён · режим просмотра' : tournament.status === 'paused' ? '⏸ Турнир на паузе · режим просмотра' : 'LIVE · режим просмотра'}
       </div>
       <div className="container">
         <div className="vo-hero" style={{ '--accent': getSportTheme(tournament.sport).accent }}>

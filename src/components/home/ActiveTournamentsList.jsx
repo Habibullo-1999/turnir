@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { listActive } from '../../services/tournaments.js';
+import { listUnfinished } from '../../services/tournaments.js';
 import { useTournament } from '../../context/TournamentContext.jsx';
 import { getSportConfig, FOOTBALL } from '../../utils/sportConfig.js';
 import { getSportTheme, iconClass } from '../../utils/sportTheme.js';
@@ -34,7 +34,7 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    listActive()
+    listUnfinished()
       .then(list => setTournaments(sport ? list.filter(t => (t.sport || FOOTBALL) === sport) : list))
       .catch(err => setError(`Не удалось загрузить список турниров: ${err.message}`))
       .finally(() => setLoading(false));
@@ -76,7 +76,7 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
 
   return (
     <div className="card">
-      <div className="card-title">Турниры в процессе</div>
+      <div className="card-title">Незавершённые турниры</div>
       <div className="saves-list">
         {tournaments.map(t => {
           const cfg = getSportConfig(t.sport);
@@ -87,11 +87,11 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
               <span className={iconClass('save-item-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
               <div className="save-item-info">
                 <div className="save-item-name">{t.name || 'Без названия'}</div>
-                <div className="save-item-meta">{describe(t)}{updated ? ` · ${updated}` : ''}</div>
+                <div className="save-item-meta">{t.status === 'paused' && '⏸ На паузе · '}{describe(t)}{updated ? ` · ${updated}` : ''}</div>
               </div>
               <div className="tournament-list-actions">
                 <button type="button" className="btn btn-primary btn-sm save-item-continue" disabled={Boolean(openingId)} onClick={() => handleContinue(t)}>
-                  {openingId === t.id ? 'Открываем…' : 'Продолжить ▶'}
+                  {openingId === t.id ? 'Открываем…' : t.status === 'paused' ? 'Открыть' : 'Продолжить ▶'}
                 </button>
                 <DeleteTournamentButton
                   tournament={t}

@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTournament } from '../context/TournamentContext.jsx';
-import { listActive } from '../services/tournaments.js';
+import { listUnfinished } from '../services/tournaments.js';
 
 function activeKeyFor(pathname) {
   if (pathname === '/tournament' || pathname === '/tournaments') return 'tournament';
@@ -20,7 +20,7 @@ export default function Header({ onHome }) {
   const [ready, setReady] = useState(false);
   const activeKey = activeKeyFor(location.pathname);
 
-  // Уже открыт турнир — просто возвращаемся к нему. Иначе: один активный —
+  // Уже открыт турнир — просто возвращаемся к нему. Иначе: один незавершённый —
   // открываем его, несколько — показываем список, чтобы не попасть не туда.
   async function openTournamentTab() {
     if (tournament) {
@@ -29,7 +29,7 @@ export default function Header({ onHome }) {
     }
     setOpeningLatest(true);
     try {
-      const tournaments = await listActive();
+      const tournaments = await listUnfinished();
       if (tournaments.length !== 1) {
         navigate('/tournaments');
         return;

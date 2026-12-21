@@ -17,6 +17,7 @@ import ParticipantRemoval from './ParticipantRemoval.jsx';
 import SaveIndicator from '../SaveIndicator.jsx';
 import DeleteTournamentButton from '../DeleteTournamentButton.jsx';
 import { useTournament } from '../../context/TournamentContext.jsx';
+import { setTournamentPaused } from '../../services/tournaments.js';
 import {
   confirmBracketScore, confirmBracketPenalty, clearBracketMatch,
   confirmGroupScore, clearGroupMatch, advanceGroupsToPlayoff, reopenTournament,
@@ -60,6 +61,7 @@ export default function TournamentPage({ onHome }) {
   const [editCtx, setEditCtx] = useState(null);
   const [advanceError, setAdvanceError] = useState(null);
   const [finishingMatch, setFinishingMatch] = useState(false);
+  const [changingStatus, setChangingStatus] = useState(false);
   const [balancing, setBalancing] = useState(false);
   const [balanceInfo, setBalanceInfo] = useState(null);
   const prevStatus = useRef(tournament?.status);
@@ -75,7 +77,8 @@ export default function TournamentPage({ onHome }) {
 
   if (!tournament) return null;
 
-  const editable = tournament.status === 'active';
+  const paused = tournament.status === 'paused';
+  const editable = tournament.status === 'active' && !changingStatus;
   const cfg = getSportConfig(tournament.sport);
   const isTurnik = cfg.engine === 'turnik-ladder';
   const isAmericano = cfg.engine === 'americano';
@@ -228,15 +231,40 @@ export default function TournamentPage({ onHome }) {
     onHome();
   }
 
+  async function handleTogglePause() {
+    setChangingStatus(true);
+    setAdvanceError(null);
+    try {
+      const saved = await mutate(draft => setTournamentPaused(draft, !paused), {
+        optimistic: false,
+        allowPaused: paused,
+      });
+      if (saved && !paused) handleNewTournament();
+    } catch (err) {
+      setAdvanceError(err.message);
+    } finally {
+      setChangingStatus(false);
+    }
+  }
+
   const winner = tournament.status === 'finished' ? getTournamentWinner(tournament) : null;
   const canAddParticipant = editable && (isAmericano || (isBracketGroup && cfg.sport === FOOTBALL));
   const canManage = editable && !finishingMatch;
 
   return (
     <div className="tournament-stack">
-      {editable && (
+      {tournament.status !== 'finished' && (
         <div className="tournament-toolbar">
+          {paused && <span role="status">⏸ {isTeamMatchLog ? 'Матч' : 'Турнир'} на паузе</span>}
           <SaveIndicator status={saveStatus} error={saveError} />
+          <button
+            type="button"
+            className={`btn ${paused ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+            disabled={changingStatus || saveStatus === 'saving' || finishingMatch || balancing}
+            onClick={handleTogglePause}
+          >
+            {paused ? '▶ Возобновить' : '⏸ Приостановить'} {isTeamMatchLog ? 'матч' : 'турнир'}
+          </button>
         </div>
       )}
 

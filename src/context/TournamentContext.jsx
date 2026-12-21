@@ -96,7 +96,7 @@ export function TournamentProvider({ children }) {
   // changed the tournament meanwhile. A mutator that throws does so
   // synchronously here, before anything is shown or saved.
   // A confirmation flow can wait for the saved state before updating the UI.
-  const mutate = useCallback((mutator, { optimistic = true } = {}) => {
+  const mutate = useCallback((mutator, { optimistic = true, allowPaused = false } = {}) => {
     const current = currentRef.current;
     if (!current) return;
     const draft = structuredClone(current);
@@ -109,7 +109,7 @@ export function TournamentProvider({ children }) {
     const session = sessionRef.current;
     pendingRef.current += 1;
     setSaveStatus('saving');
-    return updateTournament(current.id, mutator)
+    return updateTournament(current.id, mutator, { allowPaused })
       .then(saved => {
         if (sessionRef.current !== session) return false;
         pendingRef.current -= 1;
