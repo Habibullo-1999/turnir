@@ -74,11 +74,16 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
     ) : null;
   }
 
-  return (
-    <div className="card">
-      <div className="card-title">Незавершённые турниры</div>
+  const sections = [
+    { title: 'Активные турниры', items: tournaments.filter(t => t.status !== 'paused') },
+    { title: 'На паузе', items: tournaments.filter(t => t.status === 'paused') },
+  ].filter(section => section.items.length > 0);
+
+  return sections.map(({ title, items }) => (
+    <div className="card" key={title}>
+      <div className="card-title">{title}</div>
       <div className="saves-list">
-        {tournaments.map(t => {
+        {items.map(t => {
           const cfg = getSportConfig(t.sport);
           const accent = getSportTheme(t.sport).accent;
           const updated = timeAgo(t.updatedAt || t.createdAt);
@@ -87,7 +92,7 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
               <span className={iconClass('save-item-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
               <div className="save-item-info">
                 <div className="save-item-name">{t.name || 'Без названия'}</div>
-                <div className="save-item-meta">{t.status === 'paused' && '⏸ На паузе · '}{describe(t)}{updated ? ` · ${updated}` : ''}</div>
+                <div className="save-item-meta">{describe(t)}{updated ? ` · ${updated}` : ''}</div>
               </div>
               <div className="tournament-list-actions">
                 <button type="button" className="btn btn-primary btn-sm save-item-continue" disabled={Boolean(openingId)} onClick={() => handleContinue(t)}>
@@ -105,5 +110,5 @@ export default function ActiveTournamentsList({ sport, onOpen, emptyText = null 
         })}
       </div>
     </div>
-  );
+  ));
 }

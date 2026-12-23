@@ -75,11 +75,12 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
 
   const loading = tournaments === null;
 
-  const { unfinished, champions, stats, perSport } = useMemo(() => {
+  const { active, paused, champions, stats, perSport } = useMemo(() => {
     const list = tournaments || [];
     const unfinishedList = list
       .filter(t => t.status === 'active' || t.status === 'paused')
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    const activeList = unfinishedList.filter(t => t.status === 'active');
     const finished = list
       .filter(t => t.status === 'finished')
       .sort((a, b) => finishedAt(b) - finishedAt(a));
@@ -101,9 +102,10 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
     });
 
     return {
-      unfinished: unfinishedList,
+      active: activeList,
+      paused: unfinishedList.filter(t => t.status === 'paused'),
       champions: championList,
-      stats: { active: unfinishedList.filter(t => t.status === 'active').length, finished: finished.length, players: players.size },
+      stats: { active: activeList.length, finished: finished.length, players: players.size },
       perSport: bySport,
     };
   }, [tournaments]);
@@ -119,6 +121,32 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
     } finally {
       setOpeningId(null);
     }
+  }
+
+  function renderCard(t) {
+    const cfg = getSportConfig(t.sport);
+    const accent = SPORT_THEME[sportOf(t)]?.accent || 'var(--green)';
+    const opening = openingId === t.id;
+    const updated = timeAgo(t.updatedAt || t.createdAt);
+    return (
+      <button
+        key={t.id}
+        type="button"
+        className="home-continue-card"
+        style={{ '--accent': accent }}
+        onClick={() => handleContinue(t)}
+        disabled={Boolean(openingId)}
+        aria-busy={opening}
+      >
+        <span className={iconClass('home-continue-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
+        <span className="home-continue-body">
+          <span className="home-continue-name">{t.name || 'Без названия'}</span>
+          <span className="home-continue-meta">{describe(t)}</span>
+          {updated && <span className="home-continue-time">Обновлён {updated}</span>}
+        </span>
+        <span className="home-continue-cta">{opening ? 'Открываем…' : t.status === 'paused' ? 'Открыть' : 'Продолжить ▶'}</span>
+      </button>
+    );
   }
 
   return (
@@ -155,39 +183,26 @@ export default function HomeScreen({ onSelectSport, onOpenTournament }) {
         </div>
       )}
 
-      {(loading || unfinished.length > 0) && (
+      {(loading || active.length > 0) && (
         <section className="home-section" aria-labelledby="home-continue">
           <div className="home-section-head">
-            <h3 id="home-continue" className="home-section-title">{(loading || stats.active > 0) && <span className="home-live-dot" aria-hidden="true" />}Продолжить</h3>
-            {unfinished.length > MAX_CONTINUE && <Link to="/tournaments" className="home-section-link">Все {unfinished.length} →</Link>}
+            <h3 id="home-continue" className="home-section-title"><span className="home-live-dot" aria-hidden="true" />Продолжить</h3>
+            {active.length > MAX_CONTINUE && <Link to="/tournaments" className="home-section-link">Все {active.length} →</Link>}
           </div>
           <div className="home-continue-grid">
-            {loading ? <SkeletonRow count={2} className="home-continue-skeleton" /> : unfinished.slice(0, MAX_CONTINUE).map(t => {
-              const cfg = getSportConfig(t.sport);
-              const accent = SPORT_THEME[sportOf(t)]?.accent || 'var(--green)';
-              const opening = openingId === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="home-continue-card"
-                  style={{ '--accent': accent }}
-                  onClick={() => handleContinue(t)}
-                  disabled={Boolean(openingId)}
-                  aria-busy={opening}
-                >
-                  <span className={iconClass('home-continue-icon', cfg.icon)} aria-hidden="true">{cfg.icon}</span>
-                  <span className="home-continue-body">
-                    <span className="home-continue-name">{t.name || 'Без названия'}</span>
-                    <span className="home-continue-meta">{t.status === 'paused' && '⏸ На паузе · '}{describe(t)}</span>
-                    {timeAgo(t.updatedAt || t.createdAt) && (
-                      <span className="home-continue-time">Обновлён {timeAgo(t.updatedAt || t.createdAt)}</span>
-                    )}
-                  </span>
-                  <span className="home-continue-cta">{opening ? 'Открываем…' : t.status === 'paused' ? 'Открыть' : 'Продолжить ▶'}</span>
-                </button>
-              );
-            })}
+            {loading ? <SkeletonRow count={2} className="home-continue-skeleton" /> : active.slice(0, MAX_CONTINUE).map(renderCard)}
+          </div>
+        </section>
+      )}
+
+      {paused.length > 0 && (
+        <section className="home-section" aria-labelledby="home-paused">
+          <div className="home-section-head">
+            <h3 id="home-paused" className="home-section-title">На паузе</h3>
+            {paused.length > MAX_CONTINUE && <Link to="/tournaments" className="home-section-link">Все {paused.length} →</Link>}
+          </div>
+          <div className="home-continue-grid">
+            {paused.slice(0, MAX_CONTINUE).map(renderCard)}
           </div>
         </section>
       )}
