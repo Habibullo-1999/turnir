@@ -12,6 +12,17 @@ test('finds existing players in participant lists, raw matches and legacy sparse
   assert.deepEqual(comparisonPlayers(history), ['2', 'A', 'B', 'C']);
 });
 
+test('lists doubles players without treating pair matches as head-to-head meetings', () => {
+  for (const sport of ['table-tennis-2x2', 'football-2x2']) {
+    const entry = {
+      id: '1', sport, players: ['A', 'B', 'C', 'D'],
+      rounds: [{ matches: [{ pairA: ['A', 'B'], pairB: ['C', 'D'], score1: 11, score2: 7, played: true }], byes: [] }],
+    };
+    assert.deepEqual(comparisonPlayers([entry]), ['A', 'B', 'C', 'D']);
+    assert.deepEqual(comparePlayers([entry], 'A', 'C').matches, []);
+  }
+});
+
 test('normalizes home and away scores, counts draws and ignores other opponents and unplayed matches', () => {
   const entry = league('1', [
     match('A', 'B', 3, 1), match('B', 'A', 4, 2), match('A', 'B', 2, 2),

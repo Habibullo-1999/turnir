@@ -74,7 +74,8 @@ export function isTournamentComplete(tournament) {
 // Все сыгранные матчи турнира в порядке игры (группы, затем плей-офф) с теми
 // же правилами пропуска, что и в computeTournamentResult: BYE и матчи без
 // счёта не считаются. `winner` — null для ничьей в группе; `penalties` —
-// матч решён серией пенальти.
+// матч решён серией пенальти. Раунды 2×2 («Американо») — объекты
+// `{ matches, byes }` с парами вместо t1/t2: личных встреч в них нет, пропускаем.
 export function playedMatches(tournament) {
   const matches = [];
   (tournament.groups || []).forEach(group => {
@@ -85,6 +86,7 @@ export function playedMatches(tournament) {
     });
   });
   (tournament.rounds || []).forEach(round => {
+    if (!Array.isArray(round)) return;
     round.forEach(m => {
       if (!m.winner || m.t1 === 'BYE' || m.t2 === 'BYE' || m.score1 == null) return;
       matches.push({ t1: m.t1, t2: m.t2, score1: m.score1, score2: m.score2, winner: m.winner, penalties: m.pen1 != null && m.pen2 != null });
